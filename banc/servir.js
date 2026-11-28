@@ -29,7 +29,13 @@ function servir(dossier, port, hote) {
     if (fichier !== racine && !fichier.startsWith(racine + path.sep)) { res.writeHead(403); return res.end(); }
     fs.stat(fichier, (err, st) => {
       if (!err && st.isDirectory()) fichier = path.join(fichier, 'index.html');
-      fs.readFile(fichier, (e, donnees) => {
+      // Un lien symbolique du dossier servi ne doit pas mener hors de celui-ci : on compare
+      // les chemins réels (la racine elle-même peut être atteinte par un lien).
+      let reel, racineReelle;
+      try { reel = fs.realpathSync(fichier); racineReelle = fs.realpathSync(racine); }
+      catch (e) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Introuvable'); }
+      if (reel !== racineReelle && !reel.startsWith(racineReelle + path.sep)) { res.writeHead(403); return res.end(); }
+      fs.readFile(reel, (e, donnees) => {
         if (e) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Introuvable'); }
         res.writeHead(200, { 'content-type': TYPES[path.extname(fichier).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
         res.end(donnees);
@@ -41,8 +47,13 @@ function servir(dossier, port, hote) {
 
 /* Mode relais : re-sert un site distant sur localhost en retirant les en-têtes qui
    interdisent son affichage en cadre (X-Frame-Options, frame-ancestors). Lecture seule
-   (GET / HEAD), pensé pour des sites statiques. */
-function relayer(origine, port, hote) {
+   (GET / HEAD), pensé pour des sites statiques. Chaque réponse est bornée en durée et en
+   taille : un site lent ou une ressource énorme ne doit ni bloquer ni saturer le relais. */
+const LIMITES_RELAIS = { delai: 30000, tailleMax: 20 * 1024 * 1024 };
+
+function relayer(origine, port, hote, limites) {
+  const { delai, tailleMax } = { ...LIMITES_RELAIS, ...limites };
+  const trop = () => Object.assign(new Error('réponse de plus de ' + Math.round(tailleMax / 1048576 * 10) / 10 + ' Mo'), { relais: true });
   const base = new URL(origine);
   const INTERDITS = ['x-frame-options', 'content-security-policy', 'content-security-policy-report-only',
     'content-encoding', 'content-length', 'transfer-encoding', 'connection', 'strict-transport-security', 'set-cookie'];
@@ -56,7 +67,7 @@ function relayer(origine, port, hote) {
       }
       const demandee = new URL(req.url, base);
       if (demandee.origin !== base.origin) { res.writeHead(400); return res.end(); }
-      const rep = await fetch(demandee, { method: req.method, redirect: 'manual', headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' } });
+      const rep = await fetch(demandee, { method: req.method, redirect: 'manual', signal: AbortSignal.timeout(delai), headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' } });
       const entetes = {};
       rep.headers.forEach((v, k) => { if (!INTERDITS.includes(k)) entetes[k] = v; });
       // Une redirection vers le site d'origine doit rester dans le relais.
@@ -65,12 +76,26 @@ function relayer(origine, port, hote) {
         if (cible.origin === base.origin) entetes.location = cible.pathname + cible.search + cible.hash;
       }
       entetes['cache-control'] = 'no-store';
-      const corps = req.method === 'HEAD' ? undefined : Buffer.from(await rep.arrayBuffer());
+      let corps;
+      if (req.method !== 'HEAD' && rep.body) {
+        if (Number(rep.headers.get('content-length')) > tailleMax) { await rep.body.cancel(); throw trop(); }
+        // Lecture par morceaux : la taille annoncée peut manquer (ou être celle du contenu compressé).
+        const morceaux = [];
+        let total = 0;
+        const lecteur = rep.body.getReader();
+        for (let m = await lecteur.read(); !m.done; m = await lecteur.read()) {
+          total += m.value.length;
+          if (total > tailleMax) { await lecteur.cancel(); throw trop(); }
+          morceaux.push(m.value);
+        }
+        corps = Buffer.concat(morceaux);
+      }
       res.writeHead(rep.status, entetes);
       res.end(corps);
     } catch (e) {
       res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-      res.end('Relais : site injoignable (' + (e.cause && e.cause.code || e.message) + ')');
+      const cause = e.relais ? e.message : e.name === 'TimeoutError' ? 'pas de réponse complète en ' + delai / 1000 + ' s' : 'site injoignable (' + (e.cause && e.cause.code || e.message) + ')';
+      res.end('Relais : ' + cause);
     }
   });
   return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, hote || '127.0.0.1', () => ok(serveur)); });
