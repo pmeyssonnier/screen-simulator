@@ -201,3 +201,50 @@ test('« Sélection type » rétablit la sélection de la première ouverture, s
   assert.deepEqual(await page.evaluate(() => Simulateur.etat.sel.slice()), initiale);
   assert.equal(await page.locator('.appareil[data-type=pc]').count(), 0);
 });
+
+test('un lien symbolique qui sort du dossier servi est refusé', async t => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'servir-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(tmp, 'site', 'sous'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'dehors'));
+  fs.writeFileSync(path.join(tmp, 'site', 'page.html'), 'dedans');
+  fs.writeFileSync(path.join(tmp, 'dehors', 'secret.txt'), 'secret');
+  try {
+    fs.symlinkSync(path.join(tmp, 'dehors', 'secret.txt'), path.join(tmp, 'site', 'fuite.txt'));
+    fs.symlinkSync(path.join(tmp, 'dehors'), path.join(tmp, 'site', 'dossier'));
+    fs.symlinkSync(path.join(tmp, 'site', 'page.html'), path.join(tmp, 'site', 'sous', 'interne.html'));
+    fs.symlinkSync(path.join(tmp, 'site'), path.join(tmp, 'alias'));
+  } catch (e) { return t.skip('liens symboliques indisponibles : ' + e.code); }
+  const server = await servir(path.join(tmp, 'alias'), 0);
+  t.after(() => new Promise(ok => server.close(ok)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const voir = async chemin => { const r = await fetch(base + chemin); return [r.status, r.status === 200 ? await r.text() : '']; };
+  assert.deepEqual(await voir('/fuite.txt'), [403, '']);
+  assert.deepEqual(await voir('/dossier/secret.txt'), [403, '']);
+  assert.deepEqual(await voir('/sous/interne.html'), [200, 'dedans'], 'un lien qui reste dans le dossier est servi');
+  assert.deepEqual(await voir('/page.html'), [200, 'dedans'], 'la racine peut elle-même être un lien');
+});
+
+test('le relais borne la taille et la durée des réponses', async t => {
+  const site = http.createServer((req, res) => {
+    if (req.url === '/gros') return res.end(Buffer.alloc(5000, 97));
+    if (req.url === '/flux') { res.writeHead(200); res.write(Buffer.alloc(3000, 97)); return setTimeout(() => res.end(Buffer.alloc(3000, 97)), 20); }
+    if (req.url === '/lent') return setTimeout(() => res.end('tard'), 1500);
+    res.end('petit');
+  });
+  await new Promise(ok => site.listen(0, '127.0.0.1', ok));
+  t.after(() => new Promise(ok => { site.closeAllConnections(); site.close(ok); }));
+  const relais = await relayer('http://127.0.0.1:' + site.address().port, 0, undefined, { delai: 300, tailleMax: 4000 });
+  t.after(() => new Promise(ok => relais.close(ok)));
+  const base = 'http://127.0.0.1:' + relais.address().port;
+  const voir = async chemin => { const r = await fetch(base + chemin); return [r.status, await r.text()]; };
+  assert.deepEqual(await voir('/'), [200, 'petit']);
+  assert.equal((await voir('/gros'))[0], 502, 'taille annoncée trop grande');
+  assert.equal((await voir('/flux'))[0], 502, 'taille non annoncée, dépassée en cours de lecture');
+  const lent = await voir('/lent');
+  assert.equal(lent[0], 502);
+  assert.match(lent[1], /pas de réponse complète/);
+  assert.deepEqual(await voir('/'), [200, 'petit'], 'le relais répond toujours');
+});
