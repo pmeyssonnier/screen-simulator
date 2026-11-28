@@ -166,3 +166,38 @@ test('ouverture directe en fichier local et restauration des préférences sans 
   await p.reload();
   assert.deepEqual(await p.evaluate(() => [Simulateur.etat.paysage, Simulateur.etat.zoom, Simulateur.etat.sel]), [true, '0.75', ['iphone-15']]);
 });
+
+test('le serveur local survit à un octet nul et ne sert pas les fichiers cachés', async t => {
+  const server = await servir(path.join(__dirname, '..'), 0);
+  t.after(() => new Promise(ok => server.close(ok)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const code = async chemin => (await fetch(base + chemin)).status;
+  assert.equal(await code('/index.html%00'), 400);
+  assert.equal(await code('/index.html'), 200, 'le serveur répond toujours');
+  assert.equal(await code('/.gitignore'), 404);
+  assert.equal(await code('/.git/HEAD'), 404);
+  assert.equal(await code('/tests/.cache/x'), 404);
+});
+
+test('une page de même origine que le simulateur déclenche un avertissement', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-15');
+  await page.locator('.appareil iframe').waitFor();
+  assert.equal(await page.locator('#alerte-origine').isVisible(), true);
+  // Même serveur, autre nom d'hôte : origine différente, le bac à sable isole à nouveau.
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible.replace('127.0.0.1', 'localhost')) + '&a=iphone-15');
+  await page.reload();
+  await page.locator('.appareil iframe').waitFor();
+  assert.equal(await page.locator('#alerte-origine').isVisible(), false);
+});
+
+test('« Sélection type » rétablit la sélection de la première ouverture, sans les PC', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html');
+  const initiale = await page.evaluate(() => Simulateur.etat.sel.slice());
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=pc-1920x1080');
+  await page.reload();
+  await page.click('#b-defaut');
+  assert.deepEqual(await page.evaluate(() => Simulateur.etat.sel.slice()), initiale);
+  assert.equal(await page.locator('.appareil[data-type=pc]').count(), 0);
+});

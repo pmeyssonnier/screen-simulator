@@ -120,7 +120,7 @@ node banc/simu.js --aide
 | `--les-deux` | Tester les deux orientations des GSM et tablettes |
 | `--navigateur` | Utiliser la hauteur visible connue, barres du navigateur déduites, en portrait |
 | `--pleine-page` | Capturer toute la hauteur de la page |
-| `--attente 500` | Ajouter un délai en millisecondes après le chargement |
+| `--attente 500` | Délai en millisecondes après le chargement (défaut : 300 ; `0` pour aucun) |
 | `--sombre` | Émuler la préférence de thème sombre |
 | `--sortie rapport` | Choisir le dossier des résultats |
 | `--strict` | Renvoyer le code 1 si au moins un essai est en échec |
@@ -232,7 +232,11 @@ La suite couvre le catalogue, les rapports du banc sur des pages témoins, les d
 | `npm run servir -- . 8080` | Servir le dépôt localement |
 | `npm run banc -- URL --strict` | Contrôler une page |
 | `npm run catalogue` | Régénérer le catalogue |
+| `npm run catalogue -- --verifier` | Vérifier que le catalogue est à jour, sans l’écrire |
+| `npm run lint` | Contrôler le code avec ESLint |
 | `npm test` | Exécuter la suite de tests |
+
+Le flux GitHub Actions [.github/workflows/tests.yml](.github/workflows/tests.yml) lance ESLint puis la suite de tests à chaque pull request et à chaque poussée sur `main`.
 
 ## Dépannage
 
@@ -271,6 +275,8 @@ package-lock.json         Versions verrouillées des dépendances
 ## Hébergement
 
 Les pages `index.html` et `mesure.html`, avec `appareils.js`, `css/` et `js/`, peuvent être servies par un hébergeur statique. Aucune compilation n’est nécessaire.
+
+Le fichier [vercel.json](vercel.json) ajoute des en-têtes de sécurité (pas d’affichage du simulateur dans le cadre d’un autre site, pas de détection de type, pas de référent transmis aux pages testées).
 
 Le fichier [.vercelignore](.vercelignore) exclut notamment le banc, les tests, les rapports par défaut et les fichiers npm du déploiement Vercel. Le banc et le relais restent des outils à exécuter avec Node.js.
 

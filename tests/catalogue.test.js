@@ -24,3 +24,10 @@ test('catalogue : la sélection par défaut couvre GSM, tablettes et PC, iOS et 
   for (const t of ['gsm', 'tablette', 'pc']) assert.ok(d.some((a) => a.type === t), t);
   for (const o of ['ios', 'android']) assert.ok(d.some((a) => a.os === o), o);
 });
+
+test('catalogue : appareils.js correspond à ce que produit le générateur', () => {
+  const { execFileSync } = require('node:child_process');
+  const path = require('node:path');
+  // Échoue si Playwright a été mis à jour sans régénérer le catalogue (npm run catalogue).
+  execFileSync(process.execPath, [path.join(__dirname, '..', 'banc', 'gen-catalogue.js'), '--verifier'], { stdio: 'pipe' });
+});

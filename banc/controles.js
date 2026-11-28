@@ -51,6 +51,16 @@ function controlesDansLaPage(opt) {
     return false;
   };
 
+  // Masqué visuellement mais lu par les lecteurs d'écran (« sr-only », lien d'évitement) :
+  // rien à toucher du doigt, donc pas une cible tactile.
+  const masque = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 1.5 && r.height <= 1.5) return true;
+    const cs = getComputedStyle(el);
+    return /^(absolute|fixed)$/.test(cs.position) &&
+      (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(cs.clip) || cs.clipPath === 'inset(50%)');
+  };
+
   // 1. Débordement horizontal de la page.
   const deborde = doc.scrollWidth > doc.clientWidth + 1;
   const largeurPage = Math.round(doc.scrollWidth * zoomRacine);
@@ -81,7 +91,8 @@ function controlesDansLaPage(opt) {
       if (el.tagName === 'INPUT' && /^(checkbox|radio)$/.test(el.type)) {
         const lab = el.closest('label') || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]'));
         if (lab) r = lab.getBoundingClientRect();
-      }
+        else if (masque(el)) continue;
+      } else if (masque(el)) continue;
       const largeur = r.width * echelleVisuelle, hauteur = r.height * echelleVisuelle;
       const min = Math.min(largeur, hauteur);
       if (min < opt.cibleConseillee) {

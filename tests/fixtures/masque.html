@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éléments masqués visuellement (fixture)</title>
+<style>body{font:16px sans-serif;margin:16px}
+.vh{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+label.coche{display:flex;align-items:center;min-height:48px;padding:0 16px;border:1px solid #888}
+button{font-size:16px;min-height:48px;padding:0 16px}</style></head>
+<body><a class="vh" href="#contenu">Aller au contenu</a>
+<h1 id="contenu">Éléments masqués</h1>
+<label class="coche"><input class="vh" type="checkbox"> Recevoir la lettre</label>
+<button class="vh">Fermer</button>
+<p><button>Valider</button></p></body></html>

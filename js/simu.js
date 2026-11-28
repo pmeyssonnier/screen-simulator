@@ -209,6 +209,10 @@
     });
     $('vide').textContent = msg;
     $('aide-cadre').hidden = Boolean(msg) || !montrer.length;
+    // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
+    // (En file://, chaque document a une origine opaque : pas concerné.)
+    $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
+      new URL(etat.url).origin !== location.origin;
     $('compte').textContent = liste.length + (liste.length > 1 ? ' appareils' : ' appareil');
   }
 
@@ -320,7 +324,8 @@
       appliquer(false);
     });
     $('b-defaut').addEventListener('click', function () {
-      etat.sel = APPAREILS.filter(function (a) { return a.defaut; }).map(function (a) { return a.id; });
+      // La même sélection qu'à la première ouverture (GSM et tablettes type, sans les PC).
+      etat.sel = selectionInitiale.slice();
       appliquer(true);
     });
     $('b-vider').addEventListener('click', function () { etat.sel = []; etat.libres = []; appliquer(true); });

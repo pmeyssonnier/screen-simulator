@@ -45,6 +45,10 @@
   <code>node banc/servir.js https://adresse-du-site 8080</code> puis affichez <code>localhost:8080</code> — ou utilisez le banc.
 </p>
 
+<p id="alerte-origine" class="aide-cadre alerte" role="status" hidden>
+  <strong>Page servie depuis la même adresse que le simulateur.</strong> Elle n'est alors pas isolée : ses scripts peuvent lire et modifier le simulateur. Ne testez ainsi que des pages de confiance, ou servez-les sur un autre port (<code>node banc/servir.js dossier 8081</code>).
+</p>
+
 <div class="corps">
   <aside id="volet" class="volet" aria-label="Choix des appareils">
     <div class="filtres">

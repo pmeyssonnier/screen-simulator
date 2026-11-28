@@ -76,3 +76,33 @@ test('un viewport fixe trop large échoue en mode strict et signale le texte ré
   assert.ok(e.echecs.some(message => message.startsWith('Viewport inadapté')));
   assert.ok(e.mesures.petitsTotal > 0);
 });
+
+test('éléments masqués visuellement (sr-only, lien d\'évitement) : pas des cibles tactiles', () => {
+  const r = banc([page('masque.html'), '--appareils', 'iphone-15', '--strict']);
+  assert.strictEqual(r.essai('iphone-15').mesures.ciblesTotal, 0);
+  assert.strictEqual(r.essai('iphone-15').etat, 'ok');
+  assert.strictEqual(r.code, 0);
+});
+
+test('une option sans valeur placée avant l\'adresse ne l\'avale pas', () => {
+  const r = banc(['--strict', '--paysage', page('defauts.html'), '--appareils', 'iphone-15']);
+  assert.strictEqual(r.code, 1, '--strict reste actif et l\'adresse est reconnue');
+  assert.deepStrictEqual([r.rapport.essais[0].largeur, r.rapport.essais[0].hauteur], [852, 393]);
+});
+
+test('options inconnues, valeurs manquantes ou délai invalide : refusés avec le code 2', () => {
+  const lancer = (args) => {
+    try { execFileSync(process.execPath, [path.join(RACINE, 'banc', 'simu.js'), ...args], { stdio: 'pipe' }); return { code: 0, err: '' }; }
+    catch (e) { return { code: e.status, err: String(e.stderr) }; }
+  };
+  const inconnue = lancer([page('propre.html'), '--pleinepage']);
+  assert.strictEqual(inconnue.code, 2);
+  assert.match(inconnue.err, /Option inconnue : --pleinepage/);
+  assert.strictEqual(lancer([page('propre.html'), '--sortie']).code, 2);
+  assert.strictEqual(lancer([page('propre.html'), '--attente', 'abc']).code, 2);
+});
+
+test('--attente 0 est accepté', () => {
+  const r = banc([page('propre.html'), '--appareils', 'iphone-15', '--attente', '0']);
+  assert.strictEqual(r.rapport.essais[0].etat, 'ok');
+});

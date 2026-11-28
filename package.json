@@ -8,10 +8,18 @@
     "banc": "node banc/simu.js",
     "catalogue": "node banc/gen-catalogue.js",
     "servir": "node banc/servir.js",
+    "lint": "eslint .",
     "test": "node --test"
   },
   "dependencies": {
     "playwright": "^1.56.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
+  }
 }
