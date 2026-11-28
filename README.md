@@ -1,115 +1,283 @@
-# Simulateur d'écrans
+# Simulateur d’écrans
 
-Vérifier le rendu d'une page web sur différentes tailles d'écran — GSM, tablettes
-(Android / iOS) et PC — depuis un PC. Deux outils, un seul catalogue d'appareils.
+Comparer le rendu d’une page web sur des GSM, tablettes et ordinateurs depuis un même poste. Le projet associe des aperçus interactifs, un banc de contrôle automatisé et une page de mesure pour les appareils réels.
 
-| Outil | À quoi il sert | Comment |
+L’interface est en français. Le simulateur et la page de mesure sont des pages statiques, sans étape de compilation.
+
+| Outil | Usage | Point d’entrée |
 |---|---|---|
-| **Simulateur interactif** (`index.html`) | Regarder et manipuler la page dans plusieurs écrans côte à côte | Ouvrir la page (en ligne, ou double-clic sur `index.html`) |
-| **Banc** (`banc/simu.js`) | Captures + contrôles automatiques + rapport HTML | `node banc/simu.js <url>` |
+| Simulateur interactif | Afficher une page dans plusieurs tailles d’écran et interagir avec elle | [index.html](index.html) |
+| Banc de contrôle | Émuler des appareils, prendre des captures et produire un rapport | [banc/simu.js](banc/simu.js) |
+| Serveur local et relais | Servir un dossier ou afficher un site distant dans les aperçus | [banc/servir.js](banc/servir.js) |
+| Mesure d’un appareil | Relever les dimensions CSS, la densité et le user-agent d’un appareil réel | [mesure.html](mesure.html) |
 
-## Installation (pour le banc)
+## Démarrage rapide
 
-Node.js 20 ou supérieur est requis.
+### Ouvrir le simulateur
+
+Télécharger le dépôt ou le cloner :
 
 ```sh
-npm install
+git clone https://github.com/pmeyssonnier/screen-simulator.git
+cd screen-simulator
+```
+
+Ouvrir `index.html` dans un navigateur, saisir l’adresse d’une page, puis cliquer sur **Afficher**. Cocher les appareils à comparer dans le volet **Appareils**.
+
+Cette utilisation ne nécessite ni Node.js ni installation de dépendances. Les restrictions d’affichage imposées par le site testé peuvent toutefois empêcher son ouverture dans un cadre ; voir [Dépannage](#dépannage).
+
+### Lancer les outils en ligne de commande
+
+Le banc et les tests nécessitent **Node.js 20 ou supérieur**, npm et Chromium installé par Playwright. Depuis la racine du dépôt :
+
+```sh
+npm ci
 npx playwright install chromium
 ```
 
-Le simulateur interactif ne demande aucune installation.
-
-## Le banc
+Démarrer le serveur local :
 
 ```sh
-node banc/simu.js https://exemple.be/page.html            # sélection type : 10 appareils
-node banc/simu.js <url> --type gsm --os android           # tous les GSM Android
-node banc/simu.js <url> --appareils "iphone 15, pixel 7"  # par nom ou identifiant
-node banc/simu.js <url> --marque samsung --les-deux       # portrait ET paysage
-node banc/simu.js <url> --taille 320x480,1280x720         # tailles libres
-node banc/simu.js --liste                                 # le catalogue
-node banc/simu.js --aide                                  # toutes les options
+npm run servir -- . 8080
 ```
 
-Résultat dans `rapport/` : `index.html` (synthèse + une capture par appareil, à ouvrir
-dans le navigateur), `rapport.json` (les mêmes mesures, pour un script) et les captures.
+Ouvrir `http://localhost:8080/index.html`. Pour un premier essai sans site externe, saisir `http://localhost:8080/tests/fixtures/propre.html` dans le simulateur.
 
-### Ce qui est contrôlé
+Dans un second terminal, exécuter le banc sur cette même page témoin :
+
+```sh
+npm run banc -- http://localhost:8080/tests/fixtures/propre.html --appareils iphone-15,pc-1366x768 --strict
+```
+
+Ouvrir ensuite `rapport/index.html` pour consulter les résultats et les captures. Arrêter le serveur avec `Ctrl+C`.
+
+## Simulateur interactif
+
+- Filtrer les appareils par type, système, marque, modèle ou largeur.
+- Comparer plusieurs aperçus côte à côte.
+- Basculer les GSM et tablettes entre portrait et paysage ; les PC et les tailles libres conservent leur orientation.
+- Choisir un zoom d’affichage ou un ajustement automatique à la fenêtre.
+- Déduire les barres du navigateur en portrait lorsque leur hauteur est connue dans le catalogue.
+- Ajouter une taille libre entre 200 et 5 000 pixels par dimension.
+- Utiliser **Recharger** pour recharger volontairement les pages affichées.
+
+Les changements de zoom, d’orientation et de sélection conservent les documents des cadres qui restent affichés, ainsi que leurs saisies et leur navigation. Retirer un cadre ou changer l’adresse charge un nouveau document.
+
+### Partager une configuration
+
+Copier l’adresse complète du simulateur après avoir effectué les réglages. Le fragment de l’URL contient l’adresse testée, les appareils sélectionnés, les tailles libres, l’orientation, le zoom, l’option des barres du navigateur et l’ouverture du volet.
+
+Un lien partagé prend priorité sur les préférences enregistrées localement, même lorsque la sélection est vide. Sans configuration dans le lien, le simulateur restaure les préférences locales disponibles. Les saisies et la navigation à l’intérieur des pages ne sont pas partagées.
+
+Pour utiliser le lien depuis un autre appareil, le simulateur et la page testée doivent tous deux être accessibles depuis cet appareil. Une adresse `localhost` désigne le poste qui ouvre le lien.
+
+## Banc de contrôle
+
+Le banc lance Chromium avec les dimensions, la densité et les capacités tactiles du profil choisi, ainsi que son user-agent lorsqu’il est renseigné. Il produit une capture et des mesures pour chaque appareil et orientation.
+
+### Exemples
+
+Placer l’URL avant les options. Remplacer l’adresse des exemples par celle de la page à contrôler.
+
+```sh
+# Sélection par défaut du catalogue
+node banc/simu.js https://example.com
+
+# Tous les GSM Android
+node banc/simu.js https://example.com --type gsm --os android
+
+# Sélection par identifiant ou morceau de nom
+node banc/simu.js https://example.com --appareils "iphone 15, pixel 7"
+
+# Appareils Samsung en portrait et en paysage
+node banc/simu.js https://example.com --marque samsung --les-deux
+
+# Dimensions libres
+node banc/simu.js https://example.com --taille 320x480,1280x720
+
+# Thème sombre, capture complète et dossier de sortie distinct
+node banc/simu.js https://example.com --sombre --pleine-page --sortie rapport-sombre
+
+# Fichier local sous Windows
+node banc/simu.js "file:///C:/Sites/mon-site/index.html" --appareils iphone-15
+
+# Catalogue et aide
+node banc/simu.js --liste
+node banc/simu.js --aide
+```
+
+### Options
+
+| Option | Effet |
+|---|---|
+| `--appareils "a,b"` | Sélectionner des identifiants ou des morceaux de noms |
+| `--type gsm,tablette,pc` | Filtrer les catégories |
+| `--os ios,android,windows,macos` | Filtrer les systèmes du catalogue |
+| `--marque apple,samsung` | Filtrer les marques |
+| `--tous` | Sélectionner tout le catalogue |
+| `--taille 400x800,1280x720` | Ajouter des dimensions libres |
+| `--paysage` | Tourner les GSM et tablettes en paysage |
+| `--les-deux` | Tester les deux orientations des GSM et tablettes |
+| `--navigateur` | Utiliser la hauteur visible connue, barres du navigateur déduites, en portrait |
+| `--pleine-page` | Capturer toute la hauteur de la page |
+| `--attente 500` | Ajouter un délai en millisecondes après le chargement |
+| `--sombre` | Émuler la préférence de thème sombre |
+| `--sortie rapport` | Choisir le dossier des résultats |
+| `--strict` | Renvoyer le code 1 si au moins un essai est en échec |
+| `--chromium "chemin"` | Utiliser un exécutable Chromium compatible déjà installé |
+| `--liste` / `--aide` | Afficher le catalogue ou l’aide et quitter |
+
+La variable d’environnement `CHROMIUM_PATH` peut également désigner l’exécutable utilisé par le banc et les tests.
+
+### Contrôles et résultats
 
 | Contrôle | Classement |
 |---|---|
-| Débordement horizontal de la page (avec les éléments fautifs) | échec |
-| Balise `<meta name="viewport">` absente (GSM / tablette) | échec |
-| Viewport plus large que l’écran émulé (GSM / tablette) | échec |
-| Cible tactile sous 24 px (minimum WCAG 2.2) | échec |
-| Chargement impossible, réponse HTTP ≥ 400 | échec |
-| Cible tactile sous 44 px (taille conseillée) | avertissement |
-| Texte affiché sous 12 px | avertissement |
-| Champ de saisie sous 16 px sur iOS (Safari zoome à la saisie) | avertissement |
-| Zoom de l'utilisateur bloqué par la balise viewport | avertissement |
-| Erreur JavaScript / console | avertissement |
+| Débordement horizontal de la page | Échec |
+| Balise viewport absente sur GSM ou tablette | Échec |
+| Viewport plus large que l’écran émulé sur GSM ou tablette | Échec |
+| Cible tactile dont une dimension est inférieure à 24 px | Échec |
+| Chargement impossible ou réponse HTTP ≥ 400 | Échec |
+| Cible tactile entre 24 et moins de 44 px sur sa plus petite dimension | Avertissement |
+| Texte affiché sous 12 px | Avertissement |
+| Champ de saisie sous 16 px sur un profil iOS | Avertissement de risque de zoom à la saisie |
+| Blocage du zoom détecté dans la balise viewport | Avertissement |
+| Erreur JavaScript ou message de console de type erreur | Avertissement |
 
-`--strict` renvoie le code de sortie 1 dès qu'un appareil est en échec (utile en
-intégration continue). Les tailles sont mesurées **telles qu'affichées** : un `zoom` CSS
-sur la page et la réduction initiale du navigateur mobile sont pris en compte.
-Les éléments masqués par un ancêtre transparent sont ignorés.
+Les mesures de texte et de cibles prennent en compte le zoom CSS et la réduction initiale du navigateur mobile. Les éléments masqués par un ancêtre transparent sont ignorés. Les contrôles tactiles concernent les profils mobiles ; certains liens au fil du texte sont exclus et les libellés associés aux cases à cocher sont pris en compte.
 
-## Le simulateur interactif
+Le dossier de sortie, `rapport/` par défaut, contient :
 
-Saisir l'adresse, cocher les appareils (filtre par type, système, marque, modèle ou
-largeur), basculer portrait / paysage, régler le zoom. L'adresse de la page mémorise la
-configuration : adresse, sélection (même vide), orientation, zoom, barres du navigateur
-et ouverture du volet. Un lien partagé prend priorité sur les préférences locales.
-Changer les réglages conserve la navigation et les saisies dans les aperçus.
+- `index.html` : synthèse, détails des problèmes et aperçus des captures ;
+- `rapport.json` : résultats et mesures exploitables par un script ;
+- une image JPEG par essai réussi jusqu’à l’étape de capture.
 
-**Un cadre reste vide ?** Le site interdit l'affichage dans une autre page (en-tête
-`X-Frame-Options` ou `frame-ancestors`, posé par l'hébergeur). Deux solutions :
+Une nouvelle exécution dans le même dossier remplace les rapports et les captures portant les mêmes noms. Utiliser `--sortie` pour conserver plusieurs sessions.
 
-- lancer le **relais** : `node banc/servir.js https://adresse-du-site 8080`, puis
-  `localhost:8080` dans le simulateur (le relais re-sert le site sans cet en-tête) ;
-- tester une **copie locale** : `node banc/servir.js chemin/du/site 8080` ;
-- utiliser le **banc**, qui n'est pas concerné.
+| Code de sortie | Signification |
+|---|---|
+| `0` | Exécution terminée ; sans `--strict`, le rapport peut contenir des échecs |
+| `1` | Au moins un essai en échec avec `--strict` |
+| `2` | Erreur de lancement ou de configuration |
 
-## Limites
+Pour une intégration continue, installer les dépendances et Chromium, démarrer le site à tester, puis lancer le banc avec `--strict`. Des avertissements seuls ne font pas échouer la commande.
 
-- On reproduit la **taille** de l'écran (pixels CSS), la densité, le tactile et le
-  user-agent — pas l'appareil. Le simulateur interactif ne reproduit que la taille.
-- Un « iPhone » émulé tourne sous Chromium, pas sous Safari : les défauts propres à iOS
-  (clavier virtuel, hauteur `100vh`, encoche) ne se voient que sur un vrai appareil.
-- La taille qui compte est le viewport CSS, pas la résolution physique : un iPhone 15
-  fait 393 × 852, pas 1179 × 2556.
+## Serveur local et relais
 
-## Catalogue des appareils
+### Servir une copie locale
 
-`appareils.js` est **généré** par `banc/gen-catalogue.js` à partir des descripteurs de
-Playwright, complétés d'entrées saisies à la main (iPad récents, PC). Pour ajouter un
-appareil : l'ajouter dans `CHOIX` (connu de Playwright) ou `MANUEL` (sinon), puis
-`npm run catalogue`.
+```sh
+node banc/servir.js "C:/Sites/mon-site" 8081
+```
 
-### Mesurer un vrai appareil
+Saisir `http://localhost:8081` dans le simulateur. Le serveur sert les fichiers du dossier choisi et utilise `index.html` pour les répertoires. Choisir un port différent de celui du simulateur si les deux serveurs tournent en même temps.
 
-`mesure.html` affiche, sur l'appareil qui l'ouvre, la taille de son écran, sa fenêtre, sa
-densité et la ligne prête à coller dans le catalogue. Pour l'ouvrir depuis un GSM branché
-sur le même Wi-Fi que le PC :
+### Afficher un site qui refuse les cadres
+
+```sh
+node banc/servir.js https://example.com/dossier/page.html 8081
+```
+
+Saisir `http://localhost:8081` dans le simulateur. Le relais conserve le chemin de la page initiale, les paramètres et les redirections vers la même origine, pour que les ressources relatives restent accessibles.
+
+Ce mode est prévu pour des pages statiques : il accepte uniquement `GET` et `HEAD`, ne transmet pas les cookies de session et retire notamment les en-têtes CSP et `X-Frame-Options` de la réponse relayée. Il ne reproduit donc pas exactement le contexte du site d’origine ; les connexions utilisateur et les formulaires envoyés en `POST` nécessitent une autre méthode de test. Le banc ouvre directement les pages et n’a pas besoin de ce relais pour contourner un refus d’iframe.
+
+### Accéder au serveur depuis le réseau local
 
 ```sh
 node banc/servir.js . 8080 --reseau
 ```
 
-puis, sur le GSM, l'adresse affichée suivie de `/mesure.html`.
+Le terminal affiche les adresses réseau disponibles. Depuis un appareil connecté au même réseau, utiliser l’une de ces adresses à la place de `localhost`. Sans `--reseau`, le serveur écoute uniquement sur la boucle locale ; avec cette option, le dossier servi est accessible aux autres appareils du réseau, sous réserve du pare-feu.
 
-## Organisation
+## Mesurer un appareil réel
 
+Ouvrir `mesure.html` sur le téléphone ou la tablette à mesurer, en portrait et sans zoom du navigateur. Avec le serveur réseau lancé ci-dessus, ajouter `/mesure.html` à l’adresse affichée dans le terminal.
+
+La page indique les dimensions de l’écran en pixels CSS, la fenêtre visible, la densité, une estimation des dimensions physiques, la capacité tactile et le user-agent. Elle propose une ligne à copier dans le catalogue ; compléter la marque, le modèle et le système avant de l’utiliser.
+
+## Catalogue des appareils
+
+Le simulateur et le banc utilisent le même fichier [appareils.js](appareils.js). Ce fichier est généré : modifier [banc/gen-catalogue.js](banc/gen-catalogue.js), puis lancer :
+
+```sh
+npm run catalogue
 ```
-index.html, css/, js/   simulateur interactif (statique, scripts classiques : s'ouvre en file://)
-mesure.html             page à ouvrir sur un vrai appareil pour relever ses valeurs
-appareils.js            catalogue unique (navigateur + Node)
-banc/simu.js            banc : émulation, captures, classement
-banc/controles.js       les contrôles exécutés dans la page
-banc/rapport.js         rapport HTML + JSON
-banc/gen-catalogue.js   génération du catalogue
-banc/servir.js          petit serveur statique local
-tests/                  npm test
+
+Ajouter l’appareil dans `CHOIX` s’il existe dans les descripteurs Playwright, ou dans `MANUEL` pour une entrée personnalisée.
+
+| Champ | Description |
+|---|---|
+| `w`, `h` | Dimensions de référence en pixels CSS, portrait pour GSM/tablettes et paysage pour PC |
+| `dpr` | Densité de pixels |
+| `hNav` | Hauteur visible connue après déduction des barres du navigateur |
+| `ua` | User-agent utilisé par le banc, si renseigné |
+| `defaut` | Inclusion dans la sélection par défaut du banc |
+| `apres` | Dans `MANUEL`, identifiant après lequel insérer l’entrée |
+
+Les valeurs saisies manuellement restent à vérifier sur l’appareil. Les réglages de zoom du système ou du navigateur peuvent modifier les dimensions observées.
+
+## Tests et développement
+
+Après installation de Chromium :
+
+```sh
+npm test
 ```
 
-Seul le simulateur interactif est publié (`.vercelignore` exclut `banc/` et `tests/`).
+La suite couvre le catalogue, les rapports du banc sur des pages témoins, les dimensions des aperçus, la conservation des saisies, les liens partagés, les données invalides, le relais, les contrôles de visibilité et la page de mesure.
+
+| Commande npm | Usage |
+|---|---|
+| `npm run servir -- . 8080` | Servir le dépôt localement |
+| `npm run banc -- URL --strict` | Contrôler une page |
+| `npm run catalogue` | Régénérer le catalogue |
+| `npm test` | Exécuter la suite de tests |
+
+## Dépannage
+
+| Symptôme | Vérification ou action |
+|---|---|
+| Cadre vide ou connexion refusée | Vérifier que l’adresse répond ; si le site refuse les iframes, utiliser le relais, une copie locale ou le banc |
+| Fichier local refusé depuis le simulateur en ligne | Servir le fichier en HTTP local ou ouvrir aussi `index.html` en local |
+| Page HTTP bloquée depuis un simulateur HTTPS | Utiliser HTTPS ou servir le simulateur en local ; consulter le message affiché dans l’interface |
+| Chromium introuvable | Exécuter `npx playwright install chromium` avec le même compte que celui qui lance les tests |
+| Port déjà utilisé | Choisir un autre port, par exemple `8081` |
+| Téléphone incapable d’ouvrir le serveur | Ajouter `--reseau`, utiliser l’adresse réseau du PC et vérifier le réseau commun et le pare-feu |
+| Contenu chargé après la capture | Augmenter `--attente`, par exemple `--attente 1500` |
+| Code 0 malgré des échecs dans le rapport | Ajouter `--strict` pour faire échouer la commande |
+
+## Structure du projet
+
+```text
+index.html                Simulateur interactif
+mesure.html               Mesure d’un appareil réel
+appareils.js              Catalogue généré, commun au navigateur et à Node.js
+css/                      Styles des pages
+js/                       Logique des pages
+banc/
+  simu.js                 Émulation, captures et classement des essais
+  controles.js            Mesures exécutées dans la page testée
+  rapport.js              Génération des rapports HTML et JSON
+  servir.js               Serveur statique et relais HTTP
+  gen-catalogue.js         Génération du catalogue
+tests/
+  fixtures/               Pages témoins pour les contrôles
+  *.test.js               Tests automatisés
+package.json              Scripts et dépendances
+package-lock.json         Versions verrouillées des dépendances
+```
+
+## Hébergement
+
+Les pages `index.html` et `mesure.html`, avec `appareils.js`, `css/` et `js/`, peuvent être servies par un hébergeur statique. Aucune compilation n’est nécessaire.
+
+Le fichier [.vercelignore](.vercelignore) exclut notamment le banc, les tests, les rapports par défaut et les fichiers npm du déploiement Vercel. Le banc et le relais restent des outils à exécuter avec Node.js.
+
+## Limites
+
+Le simulateur interactif reproduit les dimensions du cadre. Le zoom de son interface réduit l’aperçu à l’écran sans changer la largeur CSS vue par la page testée.
+
+Le banc ajoute la densité, le tactile et le user-agent disponible, mais tous les profils tournent sous Chromium. Un profil iPhone ne remplace pas Safari iOS : clavier virtuel, encoches et comportements propres à un appareil doivent être vérifiés sur du matériel réel.
+
+Les contrôles sont des heuristiques ciblées de rendu. Ils ne constituent pas un audit complet d’accessibilité et ne couvrent pas tous les parcours interactifs, les états authentifiés ou les contenus chargés tardivement.
