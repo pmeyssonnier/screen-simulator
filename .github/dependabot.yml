@@ -1,0 +1,10 @@
+# Dependabot propose une pull request quand une action GitHub épinglée par SHA
+# dans .github/workflows/ a une version plus récente.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
