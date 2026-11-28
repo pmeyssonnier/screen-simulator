@@ -10,8 +10,9 @@ test('simulateur interactif', async () => {
   const serveur = await servir(path.join(__dirname, '..'), 0);
   const base = 'http://localhost:' + serveur.address().port;
   const exe = process.env.CHROMIUM_PATH;
-  const nav = await chromium.launch(exe ? { executablePath: exe } : {});
+  let nav;
   try {
+    nav = await chromium.launch(exe ? { executablePath: exe } : {});
     const p = await nav.newPage({ viewport: { width: 1440, height: 900 } });
     const erreurs = [];
     p.on('pageerror', (e) => erreurs.push(e.message));
@@ -59,7 +60,7 @@ test('simulateur interactif', async () => {
 
     assert.deepStrictEqual(erreurs, [], 'aucune erreur console (CSP comprise)');
   } finally {
-    await nav.close();
+    if (nav) await nav.close();
     serveur.close();
   }
 });
@@ -76,8 +77,9 @@ test('relais : retire X-Frame-Options, le site s\'affiche alors dans un cadre', 
   const relais = await relayer('http://127.0.0.1:' + site.address().port, 0);
   const simu = await servir(path.join(__dirname, '..'), 0);
   const exe = process.env.CHROMIUM_PATH;
-  const nav = await chromium.launch(exe ? { executablePath: exe } : {});
+  let nav;
   try {
+    nav = await chromium.launch(exe ? { executablePath: exe } : {});
     const rep = await fetch('http://127.0.0.1:' + relais.address().port + '/');
     assert.strictEqual(rep.headers.get('x-frame-options'), null);
     const p = await nav.newPage();
@@ -87,11 +89,12 @@ test('relais : retire X-Frame-Options, le site s\'affiche alors dans un cadre', 
       await p.waitForTimeout(500);
       try { return await p.frames()[1].locator('h1').textContent({ timeout: 1500 }); } catch (e) { return null; }
     };
-    assert.strictEqual(await voir('http://127.0.0.1:' + site.address().port + '/'), null, 'en direct : cadre refusé');
+    // Le navigateur peut afficher sa propre page d'erreur avec un h1.
+    assert.notStrictEqual(await voir('http://127.0.0.1:' + site.address().port + '/'), 'Site protégé', 'en direct : contenu du site refusé');
     assert.strictEqual(await voir('http://localhost:' + relais.address().port + '/'), 'Site protégé', 'par le relais : affiché');
     assert.strictEqual(await p.locator('#aide-cadre').isVisible(), true, 'le rappel « cadres vides » est visible');
   } finally {
-    await nav.close(); site.close(); relais.close(); simu.close();
+    if (nav) await nav.close(); site.close(); relais.close(); simu.close();
   }
 });
 

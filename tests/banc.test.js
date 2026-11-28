@@ -67,3 +67,12 @@ test('taille libre et page inaccessible', () => {
   assert.strictEqual(r.rapport.essais[0].etat, 'echec');
   assert.ok(r.rapport.essais[0].erreur, 'erreur de chargement rapportée');
 });
+
+test('un viewport fixe trop large échoue en mode strict et signale le texte réduit', () => {
+  const r = banc([page('viewport-large.html'), '--appareils', 'iphone-15', '--strict']);
+  assert.strictEqual(r.code, 1);
+  const e = r.rapport.essais[0];
+  assert.strictEqual(e.etat, 'echec');
+  assert.ok(e.echecs.some(message => message.startsWith('Viewport inadapté')));
+  assert.ok(e.mesures.petitsTotal > 0);
+});

@@ -104,6 +104,7 @@ function classer(e) {
     const mobile = e.appareil.type !== 'pc';
     if (m.deborde) echecs.push('Débordement horizontal : page de ' + m.largeurPage + ' px pour un écran de ' + m.largeurFenetre + ' px');
     if (mobile && m.viewport === null) echecs.push('Balise <meta name="viewport"> absente : la page s\'affiche en largeur « bureau » réduite');
+    if (mobile && m.viewport !== null && m.viewportInadapte) echecs.push('Viewport inadapté : largeur de ' + m.largeurFenetre + ' px pour un écran de ' + e.largeur + ' px');
     if (m.ciblesCritiques) echecs.push(m.ciblesCritiques + ' cible(s) tactile(s) sous ' + SEUILS.cibleMinimale + ' px (minimum WCAG 2.2)');
     const moyennes = m.ciblesTotal - m.ciblesCritiques;
     if (moyennes) avertissements.push(moyennes + ' cible(s) tactile(s) sous ' + SEUILS.cibleConseillee + ' px (taille conseillée)');

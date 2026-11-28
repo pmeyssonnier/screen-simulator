@@ -11,6 +11,9 @@ function controlesDansLaPage(opt) {
   //    divisés par ce zoom : seul leur rapport dit s'il y a débordement.
   const cadre = doc.getBoundingClientRect();
   const vw = Math.round(cadre.width) || opt.largeur;
+  // La réduction initiale du navigateur est distincte du zoom CSS.
+  const echelleVisuelle = opt.tactile && window.visualViewport ? Math.min(1, window.visualViewport.scale) : 1;
+  const viewportInadapte = opt.tactile && vw > opt.largeur + 1;
   const zoomRacine = doc.clientWidth ? cadre.width / doc.clientWidth : 1;
   // Taille de police réellement affichée (le zoom CSS ne change pas la valeur calculée).
   const police = (el) => parseFloat(getComputedStyle(el).fontSize) * (el.currentCSSZoom || 1);
@@ -29,7 +32,12 @@ function controlesDansLaPage(opt) {
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return false;
     const cs = getComputedStyle(el);
-    if (cs.visibility !== 'visible' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
+    if (cs.visibility !== 'visible') return false;
+    // L'opacité ne s'hérite pas dans le style calculé de l'enfant.
+    for (let p = el; p; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.display === 'none' || Number(style.opacity) === 0 || style.contentVisibility === 'hidden') return false;
+    }
     // Hors de la page (menus repliés hors écran, « sr-only »…) : ignoré.
     if (r.bottom + window.scrollY < 0 || r.right + window.scrollX < 0) return false;
     return true;
@@ -74,9 +82,10 @@ function controlesDansLaPage(opt) {
         const lab = el.closest('label') || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]'));
         if (lab) r = lab.getBoundingClientRect();
       }
-      const min = Math.min(r.width, r.height);
+      const largeur = r.width * echelleVisuelle, hauteur = r.height * echelleVisuelle;
+      const min = Math.min(largeur, hauteur);
       if (min < opt.cibleConseillee) {
-        cibles.push({ el: decrire(el), l: Math.round(r.width), h: Math.round(r.height), critique: min < opt.cibleMinimale });
+        cibles.push({ el: decrire(el), l: Math.round(largeur), h: Math.round(hauteur), critique: min < opt.cibleMinimale });
       }
     }
   }
@@ -88,7 +97,7 @@ function controlesDansLaPage(opt) {
     if (!n.nodeValue.trim()) continue;
     const p = n.parentElement;
     if (!p || /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(p.tagName) || petits.has(p) || !visible(p)) continue;
-    const taille = police(p);
+    const taille = police(p) * echelleVisuelle;
     if (taille < opt.texteMinimal) petits.set(p, { el: decrire(p), taille: Math.round(taille * 10) / 10 });
   }
 
@@ -108,6 +117,9 @@ function controlesDansLaPage(opt) {
 
   return {
     largeurFenetre: vw,
+    largeurEcran: opt.largeur,
+    echelleVisuelle,
+    viewportInadapte,
     hauteurFenetre: window.innerHeight,
     largeurPage,
     hauteurPage: doc.scrollHeight,
