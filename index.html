@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Aucune ressource externe : seuls les cadres (iframe) chargent la page à tester. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src *; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<title>Simulateur d'écrans</title>
+<link rel="stylesheet" href="css/simu.css">
+</head>
+<body>
+<header class="entete">
+  <h1>Simulateur d'écrans</h1>
+  <form id="form-url" class="barre-url">
+    <label class="invisible" for="url">Adresse de la page à tester</label>
+    <input id="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://exemple.be/page.html ou localhost:8080">
+    <button type="submit" class="principal">Afficher</button>
+  </form>
+</header>
+
+<div class="outils" role="toolbar" aria-label="Affichage">
+  <button type="button" id="b-volet" aria-expanded="true" aria-controls="volet">Appareils</button>
+  <span class="groupe" role="group" aria-label="Orientation">
+    <button type="button" id="b-portrait" aria-pressed="true">Portrait</button>
+    <button type="button" id="b-paysage" aria-pressed="false">Paysage</button>
+  </span>
+  <label>Zoom
+    <select id="zoom">
+      <option value="auto">Ajusté à la fenêtre</option>
+      <option value="1">100 %</option>
+      <option value="0.75">75 %</option>
+      <option value="0.5">50 %</option>
+      <option value="0.33">33 %</option>
+      <option value="0.25">25 %</option>
+    </select>
+  </label>
+  <label class="coche"><input type="checkbox" id="nav"> Barres du navigateur déduites</label>
+  <button type="button" id="b-recharger">Recharger</button>
+  <span id="compte" class="compte" aria-live="polite"></span>
+</div>
+
+<div class="corps">
+  <aside id="volet" class="volet" aria-label="Choix des appareils">
+    <div class="filtres">
+      <label class="invisible" for="q">Chercher une marque, un modèle ou une largeur</label>
+      <input id="q" type="search" placeholder="Marque, modèle, largeur…">
+      <div class="puces" role="group" aria-label="Type d'appareil">
+        <button type="button" data-type="gsm" aria-pressed="true">GSM</button>
+        <button type="button" data-type="tablette" aria-pressed="true">Tablettes</button>
+        <button type="button" data-type="pc" aria-pressed="true">PC</button>
+      </div>
+      <label class="ligne">Système
+        <select id="os">
+          <option value="">Tous</option>
+          <option value="ios">iOS / iPadOS</option>
+          <option value="android">Android</option>
+          <option value="windows">Windows</option>
+          <option value="macos">macOS</option>
+        </select>
+      </label>
+    </div>
+    <div id="liste" class="liste"></div>
+    <form id="form-libre" class="libre">
+      <span>Taille libre</span>
+      <label class="invisible" for="lw">Largeur en pixels</label>
+      <input id="lw" type="number" min="200" max="5000" placeholder="Larg." required>
+      <span aria-hidden="true">×</span>
+      <label class="invisible" for="lh">Hauteur en pixels</label>
+      <input id="lh" type="number" min="200" max="5000" placeholder="Haut." required>
+      <button type="submit">Ajouter</button>
+    </form>
+    <div class="actions">
+      <button type="button" id="b-defaut">Sélection type</button>
+      <button type="button" id="b-vider">Tout décocher</button>
+    </div>
+    <details class="limites">
+      <summary>Ce que ce simulateur ne montre pas</summary>
+      <p>Il reproduit la <strong>taille</strong> de l'écran, pas l'appareil : ni tactile, ni clavier virtuel, ni encoche, ni vrai Safari iOS. Pour une émulation plus complète et des contrôles automatiques, utilisez le banc (<code>node banc/simu.js</code>).</p>
+      <p>Un cadre qui reste vide signifie que le site <strong>interdit l'affichage dans une autre page</strong> (en-tête <code>X-Frame-Options</code> ou <code>frame-ancestors</code>). Testez alors une copie locale (<code>localhost</code>) ou passez par le banc.</p>
+    </details>
+  </aside>
+
+  <main id="scene" class="scene" aria-label="Aperçus">
+    <p id="vide" class="vide"></p>
+  </main>
+</div>
+
+<script src="appareils.js"></script>
+<script src="js/simu.js"></script>
+</body>
+</html>

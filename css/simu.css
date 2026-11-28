@@ -1,0 +1,158 @@
+/* Simulateur d'écrans — interface. Thème clair / sombre selon le système. */
+:root {
+  --fond: #eceef1;
+  --panneau: #ffffff;
+  --texte: #1a1e23;
+  --doux: #5b6570;
+  --trait: #d6dbe1;
+  --accent: #0b5cad;
+  --accent-texte: #ffffff;
+  --actif: #e3eefb;
+  --chassis: #23272d;
+  --scene: #dfe3e8;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #121417;
+    --panneau: #1b1e22;
+    --texte: #e7e9ec;
+    --doux: #9aa3ad;
+    --trait: #31363c;
+    --accent: #6fb0f5;
+    --accent-texte: #0c1620;
+    --actif: #1e3247;
+    --chassis: #3a4047;
+    --scene: #0c0d0f;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fond);
+  color: var(--texte);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.invisible {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button, select, input[type=text], input[type=search], input[type=number] {
+  min-height: 34px;
+  padding: 0 10px;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  border-radius: 6px;
+}
+button { cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--doux); }
+button[aria-pressed=true] { background: var(--actif); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+button.principal { background: var(--accent); border-color: var(--accent); color: var(--accent-texte); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* En-tête : titre + adresse */
+.entete {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 16px;
+  background: var(--panneau);
+  border-bottom: 1px solid var(--trait);
+}
+.entete h1 { margin: 0; font-size: 16px; white-space: nowrap; }
+.barre-url { display: flex; flex: 1; gap: 8px; min-width: 0; }
+.barre-url input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+
+/* Barre d'outils */
+.outils {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 8px 16px;
+  background: var(--panneau);
+  border-bottom: 1px solid var(--trait);
+}
+.outils label { display: inline-flex; align-items: center; gap: 6px; color: var(--doux); }
+.outils label select { color: var(--texte); }
+.groupe { display: inline-flex; }
+.groupe button:first-child { border-radius: 6px 0 0 6px; }
+.groupe button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.coche input { width: 16px; height: 16px; margin: 0; }
+.compte { margin-left: auto; color: var(--doux); font-variant-numeric: tabular-nums; }
+
+/* Corps : volet + scène */
+.corps { flex: 1; display: flex; min-height: 0; }
+.volet {
+  width: 300px; flex: none;
+  display: flex; flex-direction: column;
+  background: var(--panneau);
+  border-right: 1px solid var(--trait);
+  min-height: 0;
+}
+.volet[hidden] { display: none; }
+.filtres { padding: 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--trait); }
+.filtres input[type=search] { width: 100%; }
+.puces { display: flex; gap: 6px; }
+.puces button { flex: 1; padding: 0 6px; }
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--doux); }
+
+.liste { flex: 1; overflow-y: auto; padding: 4px 0 8px; }
+.liste h2 {
+  margin: 0; padding: 10px 12px 4px;
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--doux);
+  position: sticky; top: 0; background: var(--panneau);
+}
+.liste label {
+  display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 8px;
+  padding: 5px 12px; cursor: pointer;
+}
+.liste label:hover { background: var(--actif); }
+.liste input { width: 16px; height: 16px; margin: 0; }
+.liste .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liste .dim { color: var(--doux); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.liste .rien { padding: 16px 12px; color: var(--doux); }
+
+.libre { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--trait); }
+.libre > span:first-child { color: var(--doux); white-space: nowrap; }
+.libre input { flex: 1; width: 0; min-width: 0; padding: 0 6px; }
+.actions { display: flex; gap: 6px; padding: 0 12px 10px; }
+.actions button { flex: 1; }
+.limites { padding: 10px 12px; border-top: 1px solid var(--trait); color: var(--doux); font-size: 13px; }
+.limites summary { cursor: pointer; }
+.limites p { margin: 8px 0 0; }
+code { font: 12px ui-monospace, Consolas, monospace; }
+
+/* Scène : les appareils côte à côte */
+.scene {
+  flex: 1; min-width: 0; overflow: auto;
+  display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 28px;
+  padding: 24px;
+  background: var(--scene);
+}
+.vide { margin: auto; max-width: 46ch; text-align: center; color: var(--doux); font-size: 15px; }
+.vide:empty { display: none; }
+
+.appareil { margin: 0; flex: none; }
+.appareil figcaption { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.appareil .titre { font-weight: 600; }
+.appareil .mesure { color: var(--doux); font-size: 12px; font-variant-numeric: tabular-nums; }
+.appareil .fermer {
+  margin-left: auto; min-height: 24px; width: 24px; padding: 0; line-height: 1;
+  border-color: transparent; background: transparent; color: var(--doux);
+}
+.appareil .fermer:hover { color: var(--texte); border-color: var(--trait); }
+.chassis { background: var(--chassis); padding: 10px; border-radius: 22px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
+.appareil[data-type=tablette] .chassis { border-radius: 18px; }
+.appareil[data-type=pc] .chassis { border-radius: 8px; padding: 6px; }
+.ecran { position: relative; overflow: hidden; background: #fff; border-radius: 12px; }
+.appareil[data-type=pc] .ecran { border-radius: 3px; }
+.ecran iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #fff; }
+
+@media (max-width: 760px) {
+  .entete { flex-wrap: wrap; }
+  .corps { flex-direction: column; }
+  .volet { width: auto; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--trait); }
+  .scene { padding: 16px; }
+}
