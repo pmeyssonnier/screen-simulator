@@ -18,6 +18,12 @@ function servir(dossier, port, hote) {
   const serveur = http.createServer((req, res) => {
     let rel;
     try { rel = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
+    // Octet nul : fs lèverait une exception hors de tout try et arrêterait le serveur.
+    if (rel.includes('\0')) { res.writeHead(400); return res.end(); }
+    // Fichiers et dossiers cachés (.git, .env…) : jamais servis, surtout avec --reseau.
+    if (rel.split(/[\\/]/).some((p) => p.startsWith('.') && p !== '.' && p !== '..' && p !== '.well-known')) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Introuvable');
+    }
     let fichier = path.join(racine, rel);
     // Jamais en dehors du dossier servi.
     if (fichier !== racine && !fichier.startsWith(racine + path.sep)) { res.writeHead(403); return res.end(); }

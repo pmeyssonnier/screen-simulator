@@ -101,8 +101,9 @@ test('relais : retire X-Frame-Options, le site s\'affiche alors dans un cadre', 
 test('page de mesure : affiche écran, fenêtre et densité de l\'appareil', async () => {
   const serveur = await servir(path.join(__dirname, '..'), 0);
   const exe = process.env.CHROMIUM_PATH;
-  const nav = await chromium.launch(exe ? { executablePath: exe } : {});
+  let nav;
   try {
+    nav = await chromium.launch(exe ? { executablePath: exe } : {});
     const p = await nav.newPage({ viewport: { width: 412, height: 780 }, screen: { width: 412, height: 891 }, deviceScaleFactor: 3.5, isMobile: true, hasTouch: true });
     const erreurs = [];
     p.on('pageerror', (e) => erreurs.push(e.message));
@@ -115,5 +116,5 @@ test('page de mesure : affiche écran, fenêtre et densité de l\'appareil', asy
     assert.match(texte, /1442 × 3119|1442 × 3118/);
     assert.match(await p.locator('#ligne').textContent(), /type: 'gsm'.*w: 412, h: 891, dpr: 3\.5, hNav: 780/);
     assert.deepStrictEqual(erreurs, []);
-  } finally { await nav.close(); serveur.close(); }
+  } finally { if (nav) await nav.close(); serveur.close(); }
 });

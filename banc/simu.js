@@ -34,6 +34,9 @@ Sortie
   --strict            code de sortie 1 si au moins un appareil est en échec
   --chromium /chemin  exécutable Chromium à utiliser (sinon celui de Playwright)`;
 
+// Options sans valeur : elles ne doivent pas avaler l'argument suivant (« --strict https://site »).
+const BOOLEENS = new Set(['tous', 'liste', 'paysage', 'les-deux', 'navigateur', 'pleine-page', 'sombre', 'strict', 'aide', 'help']);
+
 function lireArgs(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -41,7 +44,7 @@ function lireArgs(argv) {
     if (!a.startsWith('--')) { o._.push(a); continue; }
     const cle = a.slice(2);
     const suivant = argv[i + 1];
-    if (suivant !== undefined && !suivant.startsWith('--')) { o[cle] = suivant; i++; } else o[cle] = true;
+    if (!BOOLEENS.has(cle) && suivant !== undefined && !suivant.startsWith('--')) { o[cle] = suivant; i++; } else o[cle] = true;
   }
   return o;
 }

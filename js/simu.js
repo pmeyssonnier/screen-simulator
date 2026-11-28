@@ -209,6 +209,10 @@
     });
     $('vide').textContent = msg;
     $('aide-cadre').hidden = Boolean(msg) || !montrer.length;
+    // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
+    // (En file://, chaque document a une origine opaque : pas concerné.)
+    $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
+      new URL(etat.url).origin !== location.origin;
     $('compte').textContent = liste.length + (liste.length > 1 ? ' appareils' : ' appareil');
   }
 
