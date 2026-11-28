@@ -54,10 +54,43 @@ test('simulateur interactif', async () => {
     assert.strictEqual(await p.evaluate(() => window.Simulateur.normaliser('exemple.be/x')), 'https://exemple.be/x');
     assert.strictEqual(await p.evaluate(() => window.Simulateur.normaliser('localhost:8080')), 'http://localhost:8080');
     assert.strictEqual(await p.evaluate(() => window.Simulateur.normaliser('javascript://x')), '');
+    assert.strictEqual(await p.evaluate(() => window.Simulateur.normaliser('C:\\Users\\moi\\site\\index.html')), 'file:///C:/Users/moi/site/index.html');
+    assert.strictEqual(await p.evaluate(() => window.Simulateur.normaliser('/home/moi/page.html')), 'file:///home/moi/page.html');
 
     assert.deepStrictEqual(erreurs, [], 'aucune erreur console (CSP comprise)');
   } finally {
     await nav.close();
     serveur.close();
+  }
+});
+
+test('relais : retire X-Frame-Options, le site s\'affiche alors dans un cadre', async () => {
+  const http = require('http');
+  const { relayer } = require('../banc/servir.js');
+  // Un « site en ligne » qui interdit le cadre, comme le fait un hébergeur.
+  const site = http.createServer((q, r) => {
+    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'SAMEORIGIN' });
+    r.end('<!doctype html><meta name="viewport" content="width=device-width"><h1>Site protégé</h1>');
+  });
+  await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
+  const relais = await relayer('http://127.0.0.1:' + site.address().port, 0);
+  const simu = await servir(path.join(__dirname, '..'), 0);
+  const exe = process.env.CHROMIUM_PATH;
+  const nav = await chromium.launch(exe ? { executablePath: exe } : {});
+  try {
+    const rep = await fetch('http://127.0.0.1:' + relais.address().port + '/');
+    assert.strictEqual(rep.headers.get('x-frame-options'), null);
+    const p = await nav.newPage();
+    const voir = async (cible) => {
+      await p.goto('http://localhost:' + simu.address().port + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-15');
+      await p.reload();
+      await p.waitForTimeout(500);
+      try { return await p.frames()[1].locator('h1').textContent({ timeout: 1500 }); } catch (e) { return null; }
+    };
+    assert.strictEqual(await voir('http://127.0.0.1:' + site.address().port + '/'), null, 'en direct : cadre refusé');
+    assert.strictEqual(await voir('http://localhost:' + relais.address().port + '/'), 'Site protégé', 'par le relais : affiché');
+    assert.strictEqual(await p.locator('#aide-cadre').isVisible(), true, 'le rappel « cadres vides » est visible');
+  } finally {
+    await nav.close(); site.close(); relais.close(); simu.close();
   }
 });

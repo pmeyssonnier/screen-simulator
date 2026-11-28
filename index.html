@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Aucune ressource externe : seuls les cadres (iframe) chargent la page à tester. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src *; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src * file:; img-src 'self' data:; style-src 'self'; script-src 'self'">
 <title>Simulateur d'écrans</title>
 <link rel="stylesheet" href="css/simu.css">
 </head>
@@ -38,6 +38,11 @@
   <button type="button" id="b-recharger">Recharger</button>
   <span id="compte" class="compte" aria-live="polite"></span>
 </div>
+
+<p id="aide-cadre" class="aide-cadre" hidden>
+  <strong>Cadres vides ou « connexion refusée » ?</strong> Le site interdit son affichage dans une autre page (en-tête <code>X-Frame-Options</code>). Lancez le relais
+  <code>node banc/servir.js https://adresse-du-site 8080</code> puis affichez <code>localhost:8080</code> — ou utilisez le banc.
+</p>
 
 <div class="corps">
   <aside id="volet" class="volet" aria-label="Choix des appareils">
@@ -76,7 +81,7 @@
     <details class="limites">
       <summary>Ce que ce simulateur ne montre pas</summary>
       <p>Il reproduit la <strong>taille</strong> de l'écran, pas l'appareil : ni tactile, ni clavier virtuel, ni encoche, ni vrai Safari iOS. Pour une émulation plus complète et des contrôles automatiques, utilisez le banc (<code>node banc/simu.js</code>).</p>
-      <p>Un cadre qui reste vide signifie que le site <strong>interdit l'affichage dans une autre page</strong> (en-tête <code>X-Frame-Options</code> ou <code>frame-ancestors</code>). Testez alors une copie locale (<code>localhost</code>) ou passez par le banc.</p>
+      <p>Un cadre qui reste vide signifie que le site <strong>interdit l'affichage dans une autre page</strong> (en-tête <code>X-Frame-Options</code> ou <code>frame-ancestors</code>). Passez alors par le relais local (<code>node banc/servir.js https://adresse-du-site 8080</code>, puis <code>localhost:8080</code>) ou par le banc.</p>
     </details>
   </aside>
 

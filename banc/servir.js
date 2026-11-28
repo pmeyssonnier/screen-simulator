@@ -3,7 +3,8 @@
    Utile pour tester une copie locale d'un site qui interdit l'affichage en iframe une fois
    en ligne (les en-têtes X-Frame-Options sont posés par l'hébergeur, pas par les fichiers).
 
-   node banc/servir.js [dossier] [port]        (défaut : dossier courant, port 8080) */
+   node banc/servir.js [dossier] [port]        (défaut : dossier courant, port 8080)
+   node banc/servir.js https://site [port]     relais d'un site en ligne (voir relayer) */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -31,12 +32,42 @@ function servir(dossier, port) {
   return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, '127.0.0.1', () => ok(serveur)); });
 }
 
-module.exports = { servir };
+/* Mode relais : re-sert un site distant sur localhost en retirant les en-têtes qui
+   interdisent son affichage en cadre (X-Frame-Options, frame-ancestors). Lecture seule
+   (GET / HEAD), pensé pour des sites statiques. */
+function relayer(origine, port) {
+  const base = new URL(origine);
+  const INTERDITS = ['x-frame-options', 'content-security-policy', 'content-security-policy-report-only',
+    'content-encoding', 'content-length', 'transfer-encoding', 'connection', 'strict-transport-security', 'set-cookie'];
+  const serveur = http.createServer(async (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    try {
+      const rep = await fetch(new URL(req.url, base), { method: req.method, redirect: 'manual', headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' } });
+      const entetes = {};
+      rep.headers.forEach((v, k) => { if (!INTERDITS.includes(k)) entetes[k] = v; });
+      // Une redirection vers le site d'origine doit rester dans le relais.
+      if (entetes.location) {
+        const cible = new URL(entetes.location, base);
+        if (cible.origin === base.origin) entetes.location = cible.pathname + cible.search;
+      }
+      entetes['cache-control'] = 'no-store';
+      res.writeHead(rep.status, entetes);
+      res.end(req.method === 'HEAD' ? undefined : Buffer.from(await rep.arrayBuffer()));
+    } catch (e) {
+      res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Relais : site injoignable (' + (e.cause && e.cause.code || e.message) + ')');
+    }
+  });
+  return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, '127.0.0.1', () => ok(serveur)); });
+}
+
+module.exports = { servir, relayer };
 
 if (require.main === module) {
-  const dossier = process.argv[2] || '.';
+  const cible = process.argv[2] || '.';
   const port = Number(process.argv[3]) || 8080;
-  servir(dossier, port).then(
-    (s) => console.log('Dossier ' + path.resolve(dossier) + ' servi sur http://localhost:' + s.address().port + '  (Ctrl+C pour arrêter)'),
+  const distant = /^https?:\/\//i.test(cible);
+  (distant ? relayer(cible, port) : servir(cible, port)).then(
+    (s) => console.log((distant ? 'Site ' + cible + ' relayé' : 'Dossier ' + path.resolve(cible) + ' servi') + ' sur http://localhost:' + s.address().port + '  (Ctrl+C pour arrêter)'),
     (e) => { console.error('Erreur : ' + e.message); process.exitCode = 1; });
 }

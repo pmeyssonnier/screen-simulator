@@ -82,6 +82,11 @@ button.principal { background: var(--accent); border-color: var(--accent); color
 .coche input { width: 16px; height: 16px; margin: 0; }
 .compte { margin-left: auto; color: var(--doux); font-variant-numeric: tabular-nums; }
 
+/* Rappel visible dès que des cadres sont affichés */
+.aide-cadre { margin: 0; padding: 7px 16px; font-size: 13px; color: var(--doux); background: var(--fond); border-bottom: 1px solid var(--trait); }
+.aide-cadre[hidden] { display: none; }
+.aide-cadre strong { color: var(--texte); }
+
 /* Corps : volet + scène */
 .corps { flex: 1; display: flex; min-height: 0; }
 .volet {

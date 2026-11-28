@@ -88,6 +88,10 @@
   function normaliser(saisie) {
     var u = saisie.trim();
     if (!u) return '';
+    u = u.replace(/^"(.*)"$/, '$1');
+    // Chemin de fichier collé tel quel (C:\\dossier\\page.html, /home/moi/page.html) → file://
+    if (/^[a-z]:[\\/]/i.test(u)) u = 'file:///' + u.replace(/\\/g, '/');
+    else if (/^\/[^/]/.test(u)) u = 'file://' + u;
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) {
       u = (/^(localhost|127\.|192\.168\.|10\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u;
     }
@@ -98,6 +102,9 @@
     if (!choisis().length) return 'Cochez un ou plusieurs appareils dans le volet « Appareils ».';
     if (!etat.url) return 'Saisissez l\'adresse de la page à tester, puis « Afficher ».';
     var u = new URL(etat.url);
+    if (u.protocol === 'file:' && location.protocol !== 'file:') {
+      return 'Un fichier local ne peut s\'afficher que si le simulateur est lui-même ouvert en local (double-clic sur index.html).';
+    }
     if (location.protocol === 'https:' && u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) {
       return 'Cette adresse est en http:// alors que le simulateur est servi en https:// : le navigateur la bloquera. Utilisez une adresse https://, ou ouvrez le simulateur en local.';
     }
@@ -161,6 +168,7 @@
       if (!vus[id]) { cadres[id].fig.remove(); delete cadres[id]; }
     });
     $('vide').textContent = msg;
+    $('aide-cadre').hidden = Boolean(msg) || !montrer.length;
     $('compte').textContent = liste.length + (liste.length > 1 ? ' appareils' : ' appareil');
   }
 

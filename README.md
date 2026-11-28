@@ -59,8 +59,9 @@ configuration : elle se partage telle quelle.
 **Un cadre reste vide ?** Le site interdit l'affichage dans une autre page (en-tête
 `X-Frame-Options` ou `frame-ancestors`, posé par l'hébergeur). Deux solutions :
 
-- tester une **copie locale** : `node banc/servir.js chemin/du/site 8080`, puis
-  `localhost:8080` dans le simulateur ;
+- lancer le **relais** : `node banc/servir.js https://adresse-du-site 8080`, puis
+  `localhost:8080` dans le simulateur (le relais re-sert le site sans cet en-tête) ;
+- tester une **copie locale** : `node banc/servir.js chemin/du/site 8080` ;
 - utiliser le **banc**, qui n'est pas concerné.
 
 ## Limites
