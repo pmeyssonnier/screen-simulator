@@ -94,3 +94,23 @@ test('relais : retire X-Frame-Options, le site s\'affiche alors dans un cadre', 
     await nav.close(); site.close(); relais.close(); simu.close();
   }
 });
+
+test('page de mesure : affiche écran, fenêtre et densité de l\'appareil', async () => {
+  const serveur = await servir(path.join(__dirname, '..'), 0);
+  const exe = process.env.CHROMIUM_PATH;
+  const nav = await chromium.launch(exe ? { executablePath: exe } : {});
+  try {
+    const p = await nav.newPage({ viewport: { width: 412, height: 780 }, screen: { width: 412, height: 891 }, deviceScaleFactor: 3.5, isMobile: true, hasTouch: true });
+    const erreurs = [];
+    p.on('pageerror', (e) => erreurs.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
+    await p.goto('http://localhost:' + serveur.address().port + '/mesure.html');
+    const texte = await p.locator('#valeurs').innerText();
+    assert.match(texte, /412 × 891/);
+    assert.match(texte, /412 × 780/);
+    assert.match(texte, /3,5/);
+    assert.match(texte, /1442 × 3119|1442 × 3118/);
+    assert.match(await p.locator('#ligne').textContent(), /type: 'gsm'.*w: 412, h: 891, dpr: 3\.5, hNav: 780/);
+    assert.deepStrictEqual(erreurs, []);
+  } finally { await nav.close(); serveur.close(); }
+});

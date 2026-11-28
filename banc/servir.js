@@ -4,7 +4,8 @@
    en ligne (les en-têtes X-Frame-Options sont posés par l'hébergeur, pas par les fichiers).
 
    node banc/servir.js [dossier] [port]        (défaut : dossier courant, port 8080)
-   node banc/servir.js https://site [port]     relais d'un site en ligne (voir relayer) */
+   node banc/servir.js https://site [port]     relais d'un site en ligne (voir relayer)
+   … --reseau                                  ouvre aussi l'accès aux appareils du réseau local */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -12,7 +13,7 @@ const path = require('path');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 
-function servir(dossier, port) {
+function servir(dossier, port, hote) {
   const racine = path.resolve(dossier);
   const serveur = http.createServer((req, res) => {
     let rel;
@@ -29,13 +30,13 @@ function servir(dossier, port) {
       });
     });
   });
-  return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, '127.0.0.1', () => ok(serveur)); });
+  return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, hote || '127.0.0.1', () => ok(serveur)); });
 }
 
 /* Mode relais : re-sert un site distant sur localhost en retirant les en-têtes qui
    interdisent son affichage en cadre (X-Frame-Options, frame-ancestors). Lecture seule
    (GET / HEAD), pensé pour des sites statiques. */
-function relayer(origine, port) {
+function relayer(origine, port, hote) {
   const base = new URL(origine);
   const INTERDITS = ['x-frame-options', 'content-security-policy', 'content-security-policy-report-only',
     'content-encoding', 'content-length', 'transfer-encoding', 'connection', 'strict-transport-security', 'set-cookie'];
@@ -58,16 +59,27 @@ function relayer(origine, port) {
       res.end('Relais : site injoignable (' + (e.cause && e.cause.code || e.message) + ')');
     }
   });
-  return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, '127.0.0.1', () => ok(serveur)); });
+  return new Promise((ok, ko) => { serveur.once('error', ko); serveur.listen(port, hote || '127.0.0.1', () => ok(serveur)); });
 }
 
 module.exports = { servir, relayer };
 
 if (require.main === module) {
-  const cible = process.argv[2] || '.';
-  const port = Number(process.argv[3]) || 8080;
+  const args = process.argv.slice(2);
+  // --reseau : accessible aux autres appareils du réseau local (un GSM en Wi-Fi), pas seulement à ce PC.
+  const reseau = args.includes('--reseau');
+  const [cible = '.', portTexte] = args.filter((a) => a !== '--reseau');
+  const port = Number(portTexte) || 8080;
   const distant = /^https?:\/\//i.test(cible);
-  (distant ? relayer(cible, port) : servir(cible, port)).then(
-    (s) => console.log((distant ? 'Site ' + cible + ' relayé' : 'Dossier ' + path.resolve(cible) + ' servi') + ' sur http://localhost:' + s.address().port + '  (Ctrl+C pour arrêter)'),
+  const hote = reseau ? '0.0.0.0' : '127.0.0.1';
+  (distant ? relayer(cible, port, hote) : servir(cible, port, hote)).then(
+    (s) => {
+      const p = s.address().port;
+      console.log((distant ? 'Site ' + cible + ' relayé' : 'Dossier ' + path.resolve(cible) + ' servi') + ' sur http://localhost:' + p + '  (Ctrl+C pour arrêter)');
+      if (reseau) {
+        const ips = Object.values(require('os').networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+        console.log('Depuis un autre appareil du même réseau : ' + (ips.length ? ips.map((ip) => 'http://' + ip + ':' + p).join('  ou  ') : '(aucune adresse réseau trouvée)'));
+      }
+    },
     (e) => { console.error('Erreur : ' + e.message); process.exitCode = 1; });
 }

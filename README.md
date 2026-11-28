@@ -80,10 +80,23 @@ Playwright, complétés d'entrées saisies à la main (iPad récents, PC). Pour 
 appareil : l'ajouter dans `CHOIX` (connu de Playwright) ou `MANUEL` (sinon), puis
 `npm run catalogue`.
 
+### Mesurer un vrai appareil
+
+`mesure.html` affiche, sur l'appareil qui l'ouvre, la taille de son écran, sa fenêtre, sa
+densité et la ligne prête à coller dans le catalogue. Pour l'ouvrir depuis un GSM branché
+sur le même Wi-Fi que le PC :
+
+```sh
+node banc/servir.js . 8080 --reseau
+```
+
+puis, sur le GSM, l'adresse affichée suivie de `/mesure.html`.
+
 ## Organisation
 
 ```
 index.html, css/, js/   simulateur interactif (statique, scripts classiques : s'ouvre en file://)
+mesure.html             page à ouvrir sur un vrai appareil pour relever ses valeurs
 appareils.js            catalogue unique (navigateur + Node)
 banc/simu.js            banc : émulation, captures, classement
 banc/controles.js       les contrôles exécutés dans la page

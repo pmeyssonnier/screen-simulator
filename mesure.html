@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>Mesure de l'écran</title>
+<link rel="stylesheet" href="css/mesure.css">
+</head>
+<body>
+<main>
+  <h1>Mesure de cet écran</h1>
+  <p class="intro">À ouvrir sur l'appareil à mesurer, tenu en portrait, navigateur non zoomé.</p>
+  <dl id="valeurs"></dl>
+  <h2>Ligne pour le catalogue</h2>
+  <pre id="ligne"></pre>
+  <button type="button" id="copier">Copier la ligne</button>
+  <p class="note">L'écran entier sert de taille de référence ; la fenêtre est ce qu'il reste une fois les barres du navigateur déduites.</p>
+</main>
+<script src="js/mesure.js"></script>
+</body>
+</html>
