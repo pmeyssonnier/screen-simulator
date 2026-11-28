@@ -21,8 +21,12 @@
     volet: true
   };
 
+  var adresseRejetee = '';
+  var selectionInitiale = etat.sel.slice();
+
   /* ---------- Mémoire : adresse de la page (partageable) puis stockage local ---------- */
   function charger() {
+    adresseRejetee = '';
     try {
       var m = JSON.parse(localStorage.getItem(CLE) || 'null');
       if (m && typeof m === 'object') {
@@ -30,21 +34,44 @@
         if (Array.isArray(m.sel)) etat.sel = m.sel;
         if (Array.isArray(m.libres)) etat.libres = m.libres;
       }
-    } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
+    } catch (e) { /* stockage indisponible */ }
     var p = new URLSearchParams(location.hash.slice(1));
-    if (p.get('url')) etat.url = p.get('url');
-    if (p.get('a')) {
-      etat.sel = []; etat.libres = [];
-      p.get('a').split(',').forEach(function (x) {
-        var t = /^(\d{3,4})x(\d{3,4})$/.exec(x);
-        if (t) etat.libres.push({ w: +t[1], h: +t[2] }); else etat.sel.push(x);
-      });
+    var partage = ['url', 'a', 'sens', 'zoom', 'nav', 'volet'].some(function (k) { return p.has(k); });
+    if (partage) {
+      // Un lien constitue une configuration complète, indépendante du destinataire.
+      // Les anciens liens sans réglage explicite retrouvent les valeurs par défaut.
+      etat.url = p.get('url') || '';
+      etat.sel = selectionInitiale.slice();
+      etat.libres = [];
+      etat.paysage = p.get('sens') === 'paysage';
+      etat.zoom = p.get('zoom') || 'auto';
+      etat.nav = p.get('nav') === '1';
+      etat.volet = p.get('volet') !== '0';
+      if (p.has('a')) {
+        etat.sel = [];
+        p.get('a').split(',').forEach(function (x) {
+          var t = /^(\d{3,4})x(\d{3,4})$/.exec(x);
+          if (t) etat.libres.push({ w: +t[1], h: +t[2] }); else etat.sel.push(x);
+        });
+      }
     }
-    if (p.get('sens')) etat.paysage = p.get('sens') === 'paysage';
-    var connus = {};
-    APPAREILS.forEach(function (a) { connus[a.id] = true; });
-    etat.sel = etat.sel.filter(function (id) { return connus[id]; });
-    etat.libres = etat.libres.filter(function (l) { return l && l.w >= 200 && l.h >= 200 && l.w <= 5000 && l.h <= 5000; });
+    if (typeof etat.url !== 'string' || (etat.url && !adresseValide(etat.url))) {
+      adresseRejetee = typeof etat.url === 'string' ? etat.url : '(valeur non textuelle)';
+      etat.url = '';
+    }
+    etat.paysage = etat.paysage === true;
+    etat.nav = etat.nav === true;
+    etat.volet = etat.volet !== false;
+    if ((typeof etat.zoom !== 'string' && typeof etat.zoom !== 'number') ||
+        ['auto', '1', '0.75', '0.5', '0.33', '0.25'].indexOf(String(etat.zoom)) === -1) etat.zoom = 'auto';
+    etat.zoom = String(etat.zoom);
+    etat.sel = etat.sel.filter(function (id, i, ids) {
+      return typeof id === 'string' && ids.indexOf(id) === i && APPAREILS.some(function (a) { return a.id === id; });
+    });
+    etat.libres = etat.libres.filter(function (l, i, libres) {
+      return l && Number.isInteger(l.w) && Number.isInteger(l.h) && l.w >= 200 && l.h >= 200 && l.w <= 5000 && l.h <= 5000 &&
+        libres.findIndex(function (autre) { return autre && autre.w === l.w && autre.h === l.h; }) === i;
+    });
   }
 
   function memoriser() {
@@ -52,10 +79,13 @@
       localStorage.setItem(CLE, JSON.stringify({ url: etat.url, sel: etat.sel, libres: etat.libres, paysage: etat.paysage, zoom: etat.zoom, nav: etat.nav, volet: etat.volet }));
     } catch (e) { /* idem */ }
     var p = new URLSearchParams();
-    if (etat.url) p.set('url', etat.url);
+    p.set('url', etat.url);
     var a = etat.sel.concat(etat.libres.map(function (l) { return l.w + 'x' + l.h; }));
-    if (a.length) p.set('a', a.join(','));
-    if (etat.paysage) p.set('sens', 'paysage');
+    p.set('a', a.join(','));
+    p.set('sens', etat.paysage ? 'paysage' : 'portrait');
+    p.set('zoom', etat.zoom);
+    p.set('nav', etat.nav ? '1' : '0');
+    p.set('volet', etat.volet ? '1' : '0');
     history.replaceState(null, '', '#' + p.toString());
   }
 
@@ -85,6 +115,10 @@
   }
 
   /* ---------- Adresse ---------- */
+  function adresseValide(u) {
+    try { return /^(https?|file):$/.test(new URL(u).protocol); } catch (e) { return false; }
+  }
+
   function normaliser(saisie) {
     var u = saisie.trim();
     if (!u) return '';
@@ -95,10 +129,11 @@
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) {
       u = (/^(localhost|127\.|192\.168\.|10\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u;
     }
-    try { return /^(https?|file):$/.test(new URL(u).protocol) ? u : ''; } catch (e) { return ''; }
+    return adresseValide(u) ? u : '';
   }
 
   function message() {
+    if (adresseRejetee) return 'Adresse enregistrée ou partagée invalide. Saisissez une adresse http://, https:// ou file://, puis « Afficher ».';
     if (!choisis().length) return 'Cochez un ou plusieurs appareils dans le volet « Appareils ».';
     if (!etat.url) return 'Saisissez l\'adresse de la page à tester, puis « Afficher ».';
     var u = new URL(etat.url);
@@ -151,7 +186,7 @@
     var msg = message();
     var montrer = msg ? [] : liste;
     var vus = {};
-    montrer.forEach(function (a) {
+    montrer.forEach(function (a, index) {
       vus[a.id] = true;
       var c = cadres[a.id] || (cadres[a.id] = creerCadre(a));
       var t = taille(a), z = echelle(t);
@@ -162,7 +197,12 @@
       c.ecran.style.height = Math.round(t.h * z) + 'px';
       c.mesure.textContent = t.w + ' × ' + t.h + (a.dpr && !a.libre ? ' · @' + a.dpr : '') + ' · ' + Math.round(z * 100) + ' %';
       if (c.src !== etat.url) { c.src = etat.url; c.iframe.src = etat.url; }
-      scene.append(c.fig);   // (ré)ordonne sans recharger un cadre déjà en place
+      // Déplacer une iframe attachée recharge son document : insérer seulement les nouveaux cadres.
+      if (c.fig.parentNode !== scene) {
+        var suivant = montrer.slice(index + 1).map(function (b) { return cadres[b.id]; })
+          .find(function (cadre) { return cadre && cadre.fig.parentNode === scene; });
+        scene.insertBefore(c.fig, suivant ? suivant.fig : null);
+      }
     });
     Object.keys(cadres).forEach(function (id) {
       if (!vus[id]) { cadres[id].fig.remove(); delete cadres[id]; }
@@ -227,7 +267,7 @@
 
   /* ---------- Synchronisation des commandes ---------- */
   function rendreCommandes() {
-    $('url').value = etat.url;
+    $('url').value = adresseRejetee || etat.url;
     $('b-portrait').setAttribute('aria-pressed', String(!etat.paysage));
     $('b-paysage').setAttribute('aria-pressed', String(etat.paysage));
     $('zoom').value = String(etat.zoom);
@@ -249,6 +289,7 @@
       ev.preventDefault();
       var u = normaliser($('url').value);
       if (!u && $('url').value.trim()) { $('url').setCustomValidity('Adresse non reconnue (http://, https:// ou file://).'); $('url').reportValidity(); return; }
+      adresseRejetee = '';
       etat.url = u;
       appliquer(false);
     });
@@ -283,6 +324,7 @@
       appliquer(true);
     });
     $('b-vider').addEventListener('click', function () { etat.sel = []; etat.libres = []; appliquer(true); });
+    window.addEventListener('hashchange', function () { charger(); appliquer(true); });
     window.addEventListener('resize', function () { if (etat.zoom === 'auto') rendreScene(); });
   }
 

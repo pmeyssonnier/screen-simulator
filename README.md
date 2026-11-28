@@ -10,6 +10,8 @@ Vérifier le rendu d'une page web sur différentes tailles d'écran — GSM, tab
 
 ## Installation (pour le banc)
 
+Node.js 20 ou supérieur est requis.
+
 ```sh
 npm install
 npx playwright install chromium
@@ -38,6 +40,7 @@ dans le navigateur), `rapport.json` (les mêmes mesures, pour un script) et les 
 |---|---|
 | Débordement horizontal de la page (avec les éléments fautifs) | échec |
 | Balise `<meta name="viewport">` absente (GSM / tablette) | échec |
+| Viewport plus large que l’écran émulé (GSM / tablette) | échec |
 | Cible tactile sous 24 px (minimum WCAG 2.2) | échec |
 | Chargement impossible, réponse HTTP ≥ 400 | échec |
 | Cible tactile sous 44 px (taille conseillée) | avertissement |
@@ -48,13 +51,16 @@ dans le navigateur), `rapport.json` (les mêmes mesures, pour un script) et les 
 
 `--strict` renvoie le code de sortie 1 dès qu'un appareil est en échec (utile en
 intégration continue). Les tailles sont mesurées **telles qu'affichées** : un `zoom` CSS
-sur la page est pris en compte.
+sur la page et la réduction initiale du navigateur mobile sont pris en compte.
+Les éléments masqués par un ancêtre transparent sont ignorés.
 
 ## Le simulateur interactif
 
 Saisir l'adresse, cocher les appareils (filtre par type, système, marque, modèle ou
 largeur), basculer portrait / paysage, régler le zoom. L'adresse de la page mémorise la
-configuration : elle se partage telle quelle.
+configuration : adresse, sélection (même vide), orientation, zoom, barres du navigateur
+et ouverture du volet. Un lien partagé prend priorité sur les préférences locales.
+Changer les réglages conserve la navigation et les saisies dans les aperçus.
 
 **Un cadre reste vide ?** Le site interdit l'affichage dans une autre page (en-tête
 `X-Frame-Options` ou `frame-ancestors`, posé par l'hébergeur). Deux solutions :

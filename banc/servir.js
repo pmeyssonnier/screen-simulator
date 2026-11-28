@@ -43,17 +43,25 @@ function relayer(origine, port, hote) {
   const serveur = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     try {
-      const rep = await fetch(new URL(req.url, base), { method: req.method, redirect: 'manual', headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' } });
+      // Garder le chemin dans l'adresse locale pour les ressources relatives du HTML.
+      if (req.url === '/' && (base.pathname !== '/' || base.search)) {
+        res.writeHead(302, { location: base.pathname + base.search + base.hash, 'cache-control': 'no-store' });
+        return res.end();
+      }
+      const demandee = new URL(req.url, base);
+      if (demandee.origin !== base.origin) { res.writeHead(400); return res.end(); }
+      const rep = await fetch(demandee, { method: req.method, redirect: 'manual', headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' } });
       const entetes = {};
       rep.headers.forEach((v, k) => { if (!INTERDITS.includes(k)) entetes[k] = v; });
       // Une redirection vers le site d'origine doit rester dans le relais.
       if (entetes.location) {
-        const cible = new URL(entetes.location, base);
-        if (cible.origin === base.origin) entetes.location = cible.pathname + cible.search;
+        const cible = new URL(entetes.location, demandee);
+        if (cible.origin === base.origin) entetes.location = cible.pathname + cible.search + cible.hash;
       }
       entetes['cache-control'] = 'no-store';
+      const corps = req.method === 'HEAD' ? undefined : Buffer.from(await rep.arrayBuffer());
       res.writeHead(rep.status, entetes);
-      res.end(req.method === 'HEAD' ? undefined : Buffer.from(await rep.arrayBuffer()));
+      res.end(corps);
     } catch (e) {
       res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
       res.end('Relais : site injoignable (' + (e.cause && e.cause.code || e.message) + ')');
