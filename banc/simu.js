@@ -26,7 +26,7 @@ Rendu
   --paysage           teste en paysage (GSM / tablettes) ; --les-deux : portrait ET paysage
   --navigateur        hauteur visible dans le navigateur (barres déduites) au lieu de l'écran entier
   --pleine-page       capture toute la hauteur de la page, pas seulement l'écran
-  --attente 500       délai (ms) après le chargement avant capture et contrôles
+  --attente 500       délai (ms) après le chargement avant capture et contrôles (défaut : 300 ; 0 = aucun)
   --sombre            émule le thème sombre
 
 Sortie
@@ -37,14 +37,25 @@ Sortie
 // Options sans valeur : elles ne doivent pas avaler l'argument suivant (« --strict https://site »).
 const BOOLEENS = new Set(['tous', 'liste', 'paysage', 'les-deux', 'navigateur', 'pleine-page', 'sombre', 'strict', 'aide', 'help']);
 
+// Options qui attendent une valeur.
+const VALUEES = new Set(['appareils', 'type', 'os', 'marque', 'taille', 'attente', 'sortie', 'chromium']);
+
 function lireArgs(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { o._.push(a); continue; }
     const cle = a.slice(2);
+    if (BOOLEENS.has(cle)) { o[cle] = true; continue; }
+    // Une faute de frappe (« --pleinepage ») ne doit pas passer inaperçue.
+    if (!VALUEES.has(cle)) throw new Error('Option inconnue : ' + a + ' (voir --aide).');
     const suivant = argv[i + 1];
-    if (!BOOLEENS.has(cle) && suivant !== undefined && !suivant.startsWith('--')) { o[cle] = suivant; i++; } else o[cle] = true;
+    if (suivant === undefined || suivant.startsWith('--')) throw new Error('L\'option ' + a + ' attend une valeur.');
+    o[cle] = suivant; i++;
+  }
+  if (o.attente !== undefined) {
+    if (!/^\d{1,6}$/.test(o.attente)) throw new Error('Délai invalide « ' + o.attente + ' » (attendu : un nombre de millisecondes, par exemple 500).');
+    o.attente = Number(o.attente);
   }
   return o;
 }
@@ -140,7 +151,7 @@ async function lancerEssai(navigateur, e, url, o, dossier) {
     const rep = await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     e.statut = rep ? rep.status() : null;
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
-    await page.waitForTimeout(Number(o.attente) || 300);
+    await page.waitForTimeout(o.attente === undefined ? 300 : o.attente);
     e.mesures = await page.evaluate(controlesDansLaPage, { ...SEUILS, largeur: e.largeur, tactile: mobile, ios: a.os === 'ios' });
     e.capture = e.cle + '.jpg';
     await page.screenshot({ path: path.join(dossier, e.capture), type: 'jpeg', quality: 82, fullPage: Boolean(o['pleine-page']) });

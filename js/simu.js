@@ -324,7 +324,8 @@
       appliquer(false);
     });
     $('b-defaut').addEventListener('click', function () {
-      etat.sel = APPAREILS.filter(function (a) { return a.defaut; }).map(function (a) { return a.id; });
+      // La même sélection qu'à la première ouverture (GSM et tablettes type, sans les PC).
+      etat.sel = selectionInitiale.slice();
       appliquer(true);
     });
     $('b-vider').addEventListener('click', function () { etat.sel = []; etat.libres = []; appliquer(true); });

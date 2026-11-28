@@ -2,7 +2,7 @@
 /* Régénère appareils.js (catalogue unique, lu par le simulateur ET par le banc).
    Source : les descripteurs d'appareils de Playwright (viewport, écran, densité,
    user-agent) pour la liste choisie ci-dessous, complétés d'entrées saisies à la
-   main (iPad récents, PC…). Usage : node banc/gen-catalogue.js */
+   main (iPad récents, PC…). Usage : node banc/gen-catalogue.js [--verifier] */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -106,5 +106,12 @@ ${corps}
   else racine.APPAREILS = APPAREILS;
 })(typeof self !== 'undefined' ? self : this);
 `;
-fs.writeFileSync(path.join(__dirname, '..', 'appareils.js'), src);
-console.log(liste.length + ' appareils écrits dans appareils.js');
+const fichier = path.join(__dirname, '..', 'appareils.js');
+if (process.argv.includes('--verifier')) {
+  // Sans rien écrire : le catalogue enregistré correspond-il à la version installée de Playwright ?
+  if (fs.readFileSync(fichier, 'utf8') === src) console.log('appareils.js est à jour (' + liste.length + ' appareils).');
+  else { console.error('appareils.js n\'est plus à jour : lancer « npm run catalogue ».'); process.exitCode = 1; }
+} else {
+  fs.writeFileSync(fichier, src);
+  console.log(liste.length + ' appareils écrits dans appareils.js');
+}

@@ -190,3 +190,14 @@ test('une page de même origine que le simulateur déclenche un avertissement', 
   await page.locator('.appareil iframe').waitFor();
   assert.equal(await page.locator('#alerte-origine').isVisible(), false);
 });
+
+test('« Sélection type » rétablit la sélection de la première ouverture, sans les PC', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html');
+  const initiale = await page.evaluate(() => Simulateur.etat.sel.slice());
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=pc-1920x1080');
+  await page.reload();
+  await page.click('#b-defaut');
+  assert.deepEqual(await page.evaluate(() => Simulateur.etat.sel.slice()), initiale);
+  assert.equal(await page.locator('.appareil[data-type=pc]').count(), 0);
+});

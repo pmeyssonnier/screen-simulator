@@ -89,3 +89,20 @@ test('une option sans valeur placée avant l\'adresse ne l\'avale pas', () => {
   assert.strictEqual(r.code, 1, '--strict reste actif et l\'adresse est reconnue');
   assert.deepStrictEqual([r.rapport.essais[0].largeur, r.rapport.essais[0].hauteur], [852, 393]);
 });
+
+test('options inconnues, valeurs manquantes ou délai invalide : refusés avec le code 2', () => {
+  const lancer = (args) => {
+    try { execFileSync(process.execPath, [path.join(RACINE, 'banc', 'simu.js'), ...args], { stdio: 'pipe' }); return { code: 0, err: '' }; }
+    catch (e) { return { code: e.status, err: String(e.stderr) }; }
+  };
+  const inconnue = lancer([page('propre.html'), '--pleinepage']);
+  assert.strictEqual(inconnue.code, 2);
+  assert.match(inconnue.err, /Option inconnue : --pleinepage/);
+  assert.strictEqual(lancer([page('propre.html'), '--sortie']).code, 2);
+  assert.strictEqual(lancer([page('propre.html'), '--attente', 'abc']).code, 2);
+});
+
+test('--attente 0 est accepté', () => {
+  const r = banc([page('propre.html'), '--appareils', 'iphone-15', '--attente', '0']);
+  assert.strictEqual(r.rapport.essais[0].etat, 'ok');
+});
