@@ -46,7 +46,13 @@ const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, l
 
 // Entrées saisies à la main : { id, marque, modele, type, os, w, h, dpr, pouces, defaut?, ua? }
 // w × h = écran en pixels CSS, en portrait pour GSM / tablette, en paysage pour un PC.
+// apres : identifiant derrière lequel ranger l'entrée (sinon en fin de liste).
 const MANUEL = [
+  // Galaxy S26 : dalle 1080 × 2340 comme le S24 (360 × 780 @3). S26 Ultra : dalle 1440 × 3120,
+  // viewport relevé à 412 × 891 @3,5 — valeurs de sites de référence, à confirmer sur l'appareil
+  // (window.innerWidth / devicePixelRatio) : elles varient avec le réglage « Zoom de l'écran ».
+  { marque: 'Samsung', modele: 'Galaxy S26', type: 'gsm', os: 'android', w: 360, h: 780, dpr: 3, pouces: 6.3, ua: UA_ANDROID, apres: 'galaxy-s24' },
+  { marque: 'Samsung', modele: 'Galaxy S26 Ultra', type: 'gsm', os: 'android', w: 412, h: 891, dpr: 3.5, pouces: 6.9, ua: UA_ANDROID, apres: 'galaxy-s26' },
   { marque: 'Xiaomi', modele: 'Redmi Note 13', type: 'gsm', os: 'android', w: 393, h: 873, dpr: 2.75, pouces: 6.67, ua: UA_ANDROID },
   { marque: 'Apple', modele: 'iPad mini (8,3")', type: 'tablette', os: 'ios', w: 744, h: 1133, dpr: 2, pouces: 8.3, defaut: true, ua: UA_IPAD },
   { marque: 'Apple', modele: 'iPad 9 (10,2")', type: 'tablette', os: 'ios', w: 810, h: 1080, dpr: 2, pouces: 10.2, ua: UA_IPAD },
@@ -76,7 +82,12 @@ for (const [nom, marque, type, os, pouces, defaut] of CHOIX) {
   e.ua = d.userAgent;
   liste.push(e);
 }
-for (const m of MANUEL) liste.push({ id: slug(m.marque === 'PC' ? 'pc ' + m.w + 'x' + m.h : m.modele), ...m });
+for (const { apres, ...m } of MANUEL) {
+  const e = { id: slug(m.marque === 'PC' ? 'pc ' + m.w + 'x' + m.h : m.modele), ...m };
+  const i = apres ? liste.findIndex((x) => x.id === apres) : -1;
+  if (apres && i < 0) throw new Error('« apres » inconnu : ' + apres);
+  if (i >= 0) liste.splice(i + 1, 0, e); else liste.push(e);
+}
 
 const ids = new Set();
 for (const e of liste) { if (ids.has(e.id)) throw new Error('Identifiant en double : ' + e.id); ids.add(e.id); }
