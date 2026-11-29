@@ -53,6 +53,8 @@ Cas le plus courant : la page à tester est un fichier sur le poste, par exemple
 
 6. Pour terminer, revenir au terminal et arrêter le serveur avec `Ctrl+C`.
 
+Sous Windows, le fichier [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 : double-cliquer dessus et indiquer le dossier de la page, ou glisser ce dossier sur le fichier. Il lance le serveur, ouvre le simulateur et rappelle l’adresse à saisir. En ligne de commande : `demarrer.bat "C:/Sites/mon-site" 8080`.
+
 Le simulateur retient l’adresse et les appareils : les fois suivantes, les étapes 1 et 2 suffisent. Si le terminal signale que le port est déjà utilisé, fermer l’ancien terminal ou choisir un autre port (`8081`) et adapter l’adresse.
 
 ### Lancer les outils en ligne de commande
@@ -297,6 +299,7 @@ et pousser le fichier `appareils.js` régénéré sur cette branche.
 
 ```text
 index.html                Simulateur interactif
+demarrer.bat              Démarrage rapide sous Windows : serveur local + simulateur
 mesure.html               Mesure d’un appareil réel
 appareils.js              Catalogue généré, commun au navigateur et à Node.js
 css/                      Styles des pages
