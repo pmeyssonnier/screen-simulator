@@ -13,12 +13,13 @@ where node >nul 2>nul
 if errorlevel 1 goto :sans_node
 
 set "CIBLE=%~1"
-if "%CIBLE%"=="" set /p "CIBLE=Dossier de la page a tester [Entree = dossier du simulateur] : "
-if "%CIBLE%"=="" set "CIBLE=."
+if not defined CIBLE set /p "CIBLE=Dossier de la page a tester [Entree = dossier du simulateur] : "
+if not defined CIBLE set "CIBLE=."
+rem Un chemin colle avec ses guillemets : on les retire.
 set "CIBLE=%CIBLE:"=%"
 
 set "PORT=%~2"
-if "%PORT%"=="" set "PORT=8080"
+if not defined PORT set "PORT=8080"
 
 if /i "%CIBLE:~0,4%"=="http" goto :lancer
 if not exist "%CIBLE%\" goto :sans_dossier
