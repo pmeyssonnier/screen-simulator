@@ -26,6 +26,37 @@ Ouvrir `index.html` dans un navigateur, saisir l’adresse d’une page, puis cl
 
 Cette utilisation ne nécessite ni Node.js ni installation de dépendances. Les restrictions d’affichage imposées par le site testé peuvent toutefois empêcher son ouverture dans un cadre ; voir [Dépannage](#dépannage).
 
+### Tester une page de son poste, pas à pas
+
+Cas le plus courant : la page à tester est un fichier sur le poste, par exemple `C:/Sites/mon-site/page.html`. Seul Node.js est nécessaire, sans installation de dépendances.
+
+1. Ouvrir un terminal dans le dossier du simulateur et servir le dossier qui contient la page :
+
+   ```sh
+   cd screen-simulator
+   node banc/servir.js "C:/Sites/mon-site" 8080
+   ```
+
+   Le terminal affiche « Dossier … servi sur http://localhost:8080 ». Le laisser ouvert.
+
+2. Ouvrir `index.html` dans le navigateur (double-clic sur le fichier).
+
+3. Saisir l’adresse de la page dans le champ du haut, puis cliquer sur **Afficher** :
+
+   ```text
+   http://localhost:8080/page.html
+   ```
+
+4. Cocher les appareils à comparer dans le volet **Appareils** ; régler au besoin l’orientation et le zoom.
+
+5. Après une modification de la page, cliquer sur **Recharger** pour rafraîchir tous les cadres.
+
+6. Pour terminer, revenir au terminal et arrêter le serveur avec `Ctrl+C`.
+
+Sous Windows, le fichier [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 : double-cliquer dessus et indiquer le dossier de la page, ou glisser ce dossier sur le fichier. Il lance le serveur, ouvre le simulateur et rappelle l’adresse à saisir. En ligne de commande : `demarrer.bat "C:/Sites/mon-site" 8080`.
+
+Le simulateur retient l’adresse et les appareils : les fois suivantes, les étapes 1 et 2 suffisent. Si le terminal signale que le port est déjà utilisé, fermer l’ancien terminal ou choisir un autre port (`8081`) et adapter l’adresse.
+
 ### Lancer les outils en ligne de commande
 
 Le banc et les tests nécessitent **Node.js 20 ou supérieur**, npm et Chromium installé par Playwright. Depuis la racine du dépôt :
@@ -268,6 +299,7 @@ et pousser le fichier `appareils.js` régénéré sur cette branche.
 
 ```text
 index.html                Simulateur interactif
+demarrer.bat              Démarrage rapide sous Windows : serveur local + simulateur
 mesure.html               Mesure d’un appareil réel
 appareils.js              Catalogue généré, commun au navigateur et à Node.js
 css/                      Styles des pages

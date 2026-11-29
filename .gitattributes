@@ -1,0 +1,2 @@
+# Les fichiers de commandes Windows exigent des fins de ligne CRLF.
+*.bat text eol=crlf

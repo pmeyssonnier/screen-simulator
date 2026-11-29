@@ -6,3 +6,5 @@ package-lock.json
 README.md
 eslint.config.js
 .github/
+*.bat
+.gitattributes
