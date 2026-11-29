@@ -53,7 +53,7 @@ Cas le plus courant : la page à tester est un fichier sur le poste, par exemple
 
 6. Pour terminer, revenir au terminal et arrêter le serveur avec `Ctrl+C`.
 
-Sous Windows, le fichier [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 : double-cliquer dessus et indiquer le dossier de la page, ou glisser ce dossier sur le fichier. Il lance le serveur, ouvre le simulateur et rappelle l’adresse à saisir. En ligne de commande : `demarrer.bat "C:/Sites/mon-site" 8080`.
+Sous Windows, le fichier [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 : double-cliquer dessus et indiquer le dossier de la page, ou glisser ce dossier sur le fichier. Il lance le serveur, ouvre le simulateur et liste les adresses des pages `.html` du dossier, à saisir telles quelles. On peut aussi lui indiquer un site en ligne (`https://exemple.be`, ou `exemple.be`) : il lance alors le relais, et l’adresse à saisir est `http://localhost:8080/`, sans rien ajouter. En ligne de commande : `demarrer.bat "C:/Sites/mon-site" 8080`.
 
 Le simulateur retient l’adresse et les appareils : les fois suivantes, les étapes 1 et 2 suffisent. Si le terminal signale que le port est déjà utilisé, fermer l’ancien terminal ou choisir un autre port (`8081`) et adapter l’adresse.
 
