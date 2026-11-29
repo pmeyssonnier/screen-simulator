@@ -71,6 +71,22 @@ Un lien partagé prend priorité sur les préférences enregistrées localement,
 
 Pour utiliser le lien depuis un autre appareil, le simulateur et la page testée doivent tous deux être accessibles depuis cet appareil. Une adresse `localhost` désigne le poste qui ouvre le lien.
 
+### Utiliser le mode Relais local
+
+Pour un site qui refuse les aperçus intégrés, comme `https://statbel-app.vercel.app` :
+
+1. Saisir l’URL du site dans la barre principale et cliquer sur **Afficher**.
+2. Cocher **Relais local**, ou cliquer sur **Configurer le relais** sous les outils.
+3. Garder `http://localhost:8081`, ou saisir un autre port local puis **Appliquer**.
+4. Copier la commande affichée et l’exécuter dans **PowerShell**, depuis le dossier `screen-simulator`.
+5. Cliquer sur **Recharger** dans le simulateur.
+
+L’adresse du site reste visible dans la barre principale ; les aperçus utilisent l’adresse du relais en conservant le chemin, les paramètres et le fragment de la page. Le bouton de copie sélectionne le texte si le navigateur ne permet pas l’accès au presse-papiers.
+
+Le mode et l’adresse du relais sont mémorisés et inclus dans les liens partagés. Le destinataire doit lancer son propre relais local. Les anciens liens sans ces paramètres s’ouvrent en mode direct.
+
+Le navigateur ne lance pas le relais automatiquement et son activation ne prouve pas que le serveur est démarré. Après un changement de site ou de port, arrêter l’ancien relais avec `Ctrl+C`, relancer la nouvelle commande, puis recharger les aperçus. Si un simulateur hébergé en HTTPS ne peut pas joindre localhost, ouvrir aussi le simulateur localement. Les fichiers `file://` utilisent le mode direct.
+
 ## Banc de contrôle
 
 Le banc lance Chromium avec les dimensions, la densité et les capacités tactiles du profil choisi, ainsi que son user-agent lorsqu’il est renseigné. Il produit une capture et des mesures pour chaque appareil et orientation.

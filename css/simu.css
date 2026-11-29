@@ -88,6 +88,17 @@ button.principal { background: var(--accent); border-color: var(--accent); color
 .aide-cadre strong { color: var(--texte); }
 .aide-cadre.alerte { border-left: 4px solid currentColor; }
 
+/* Configuration du relais local */
+.relais-panneau { flex: none; max-height: 38vh; overflow-y: auto; padding: 10px 16px; background: var(--panneau); border-bottom: 1px solid var(--trait); }
+.relais-panneau[hidden] { display: none; }
+.relais-reglages, .relais-copie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.relais-reglages input { flex: 1; min-width: 180px; max-width: 380px; }
+.relais-panneau p { margin: 6px 0; color: var(--doux); font-size: 13px; }
+.relais-copie textarea { flex: 1; min-width: 180px; resize: vertical; border: 1px solid var(--trait); border-radius: 6px; padding: 8px; background: var(--fond); color: var(--texte); font: 12px/1.4 ui-monospace, Consolas, monospace; }
+#relais-copie:empty { display: none; }
+button:disabled { cursor: default; opacity: .6; }
+.aide-cadre button { margin-left: 8px; }
+
 /* Corps : volet + scène */
 .corps { flex: 1; display: flex; min-height: 0; }
 .volet {
