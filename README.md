@@ -53,9 +53,37 @@ Cas le plus courant : la page à tester est un fichier sur le poste, par exemple
 
 6. Pour terminer, revenir au terminal et arrêter le serveur avec `Ctrl+C`.
 
-Sous Windows, le fichier [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 : double-cliquer dessus et indiquer le dossier de la page, ou glisser ce dossier sur le fichier. Il lance le serveur, ouvre le simulateur et liste les adresses des pages `.html` du dossier, à saisir telles quelles. On peut aussi lui indiquer un site en ligne (`https://exemple.be`, ou `exemple.be`) : il lance alors le relais, et l’adresse à saisir est `http://localhost:8080/`, sans rien ajouter. En ligne de commande : `demarrer.bat "C:/Sites/mon-site" 8080`.
+Sous Windows, [demarrer.bat](demarrer.bat) enchaîne les étapes 1 et 2 ; voir [Démarrage en un double-clic sous Windows](#démarrage-en-un-double-clic-sous-windows).
 
 Le simulateur retient l’adresse et les appareils : les fois suivantes, les étapes 1 et 2 suffisent. Si le terminal signale que le port est déjà utilisé, fermer l’ancien terminal ou choisir un autre port (`8081`) et adapter l’adresse.
+
+### Démarrage en un double-clic sous Windows
+
+Le fichier [demarrer.bat](demarrer.bat) lance le serveur local ou le relais, ouvre le simulateur dans le navigateur et affiche l’adresse à saisir. Il nécessite Node.js, sans installation de dépendances.
+
+1. Double-cliquer sur `demarrer.bat`.
+2. À la question « Dossier ou site », répondre selon ce qu’il faut afficher :
+
+   | Réponse | Effet | Adresse à saisir dans le simulateur |
+   |---|---|---|
+   | Un dossier du poste, par exemple `C:\Sites\mon-site` | Sert ce dossier | Une des adresses listées dans la fenêtre, par exemple `http://localhost:8080/page.html` |
+   | Un site en ligne, `https://exemple.be` ou `exemple.be` | Relaie ce site, y compris s’il refuse les cadres | `http://localhost:8080/`, sans rien ajouter |
+   | Touche Entrée seule | Sert le dossier du simulateur | `http://localhost:8080/` suivi du nom de la page |
+
+3. Saisir l’adresse indiquée dans le simulateur, puis cliquer sur **Afficher**.
+4. Laisser la fenêtre du serveur ouverte pendant les essais ; `Ctrl+C` l’arrête.
+
+Variantes :
+
+- **Glisser-déposer** : glisser le dossier de la page sur `demarrer.bat` évite de saisir son chemin.
+- **Ligne de commande** : `demarrer.bat "C:\Sites\mon-site"` ou `demarrer.bat exemple.be`. Un second argument change le port : `demarrer.bat exemple.be 8081`.
+
+En cas de problème :
+
+- **« Node.js est introuvable »** : installer Node.js depuis <https://nodejs.org>, puis relancer.
+- **« Introuvable »** : le dossier n’existe pas. Pour un site, écrire son adresse complète avec `https://`.
+- **Le serveur s’arrête aussitôt** : le port est déjà pris, souvent par une ancienne fenêtre de `demarrer.bat`. La fermer, ou choisir un autre port.
+- **Cadres vides dans le simulateur** : vérifier que la fenêtre du serveur est toujours ouverte et que l’adresse saisie est bien celle qu’elle affiche.
 
 ### Lancer les outils en ligne de commande
 
@@ -91,6 +119,7 @@ Ouvrir ensuite `rapport/index.html` pour consulter les résultats et les capture
 - Déduire les barres du navigateur en portrait lorsque leur hauteur est connue dans le catalogue.
 - Ajouter une taille libre entre 200 et 5 000 pixels par dimension.
 - Utiliser **Recharger** pour recharger volontairement les pages affichées.
+- Masquer le rappel « Cadres vides ? » avec **Ne plus afficher** ; ce choix est mémorisé sur le poste, et l’explication reste disponible dans le volet, sous « Ce que ce simulateur ne montre pas ».
 
 Les changements de zoom, d’orientation et de sélection conservent les documents des cadres qui restent affichés, ainsi que leurs saisies et leur navigation. Retirer un cadre ou changer l’adresse charge un nouveau document.
 
@@ -213,6 +242,8 @@ Saisir `http://localhost:8081` dans le simulateur. Le relais conserve le chemin 
 
 Ce mode est prévu pour des pages statiques : il accepte uniquement `GET` et `HEAD`, ne transmet pas les cookies de session et retire notamment les en-têtes CSP et `X-Frame-Options` de la réponse relayée. Il ne reproduit donc pas exactement le contexte du site d’origine ; les connexions utilisateur et les formulaires envoyés en `POST` nécessitent une autre méthode de test. Le banc ouvre directement les pages et n’a pas besoin de ce relais pour contourner un refus d’iframe.
 
+Sous Windows, `demarrer.bat exemple.be` lance ce relais et ouvre le simulateur en une seule étape.
+
 ### Accéder au serveur depuis le réseau local
 
 ```sh
@@ -291,6 +322,7 @@ et pousser le fichier `appareils.js` régénéré sur cette branche.
 | Page HTTP bloquée depuis un simulateur HTTPS | Utiliser HTTPS ou servir le simulateur en local ; consulter le message affiché dans l’interface |
 | Chromium introuvable | Exécuter `npx playwright install chromium` avec le même compte que celui qui lance les tests |
 | Port déjà utilisé | Choisir un autre port, par exemple `8081` |
+| `demarrer.bat` se ferme ou affiche une erreur | Voir [Démarrage en un double-clic sous Windows](#démarrage-en-un-double-clic-sous-windows) |
 | Téléphone incapable d’ouvrir le serveur | Ajouter `--reseau`, utiliser l’adresse réseau du PC et vérifier le réseau commun et le pare-feu |
 | Contenu chargé après la capture | Augmenter `--attente`, par exemple `--attente 1500` |
 | Code 0 malgré des échecs dans le rapport | Ajouter `--strict` pour faire échouer la commande |
@@ -299,7 +331,7 @@ et pousser le fichier `appareils.js` régénéré sur cette branche.
 
 ```text
 index.html                Simulateur interactif
-demarrer.bat              Démarrage rapide sous Windows : serveur local + simulateur
+demarrer.bat              Démarrage en un double-clic sous Windows : serveur ou relais + simulateur
 mesure.html               Mesure d’un appareil réel
 appareils.js              Catalogue généré, commun au navigateur et à Node.js
 css/                      Styles des pages

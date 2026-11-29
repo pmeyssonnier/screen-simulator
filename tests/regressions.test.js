@@ -288,3 +288,20 @@ test('un ancien réglage « relais » mémorisé ou partagé est ignoré', async
   assert.equal(await page.locator('.appareil iframe').getAttribute('src'), cible);
   assert.equal(await page.locator('#relais').count(), 0);
 });
+
+test('le rappel « cadres vides » peut être masqué définitivement', async t => {
+  const { page, base, cible } = await simulateur(t);
+  const adresse = base + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-15';
+  await page.goto(adresse);
+  await page.locator('.appareil iframe').waitFor();
+  assert.equal(await page.locator('#aide-cadre').isVisible(), true);
+  await page.click('#b-masquer-aide');
+  assert.equal(await page.locator('#aide-cadre').isVisible(), false);
+  // Le choix est une préférence locale : il survit au rechargement et à un lien partagé…
+  await page.goto(base + '/mesure.html');
+  await page.goto(adresse);
+  await page.locator('.appareil iframe').waitFor();
+  assert.equal(await page.locator('#aide-cadre').isVisible(), false);
+  // … et n'est pas inscrit dans le lien.
+  assert.ok(!(await page.evaluate(() => location.hash)).includes('aide'));
+});
