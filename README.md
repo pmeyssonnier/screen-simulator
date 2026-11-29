@@ -238,6 +238,19 @@ La suite couvre le catalogue, les rapports du banc sur des pages témoins, les d
 
 Le flux GitHub Actions [.github/workflows/tests.yml](.github/workflows/tests.yml) lance ESLint puis la suite de tests à chaque pull request et à chaque poussée sur `main`.
 
+### Mises à jour automatiques
+
+[Dependabot](.github/dependabot.yml) vérifie chaque semaine les actions GitHub du flux, épinglées par SHA complet, et les paquets npm. Il ouvre une pull request par mise à jour ; `eslint`, `@eslint/js` et `globals` sont regroupés dans une seule. Le flux de tests s’exécute sur chacune.
+
+Une pull request qui met à jour Playwright échoue au test du catalogue : chaque version change les user-agents des appareils. Pour la faire passer, récupérer sa branche, puis :
+
+```sh
+npm ci
+npm run catalogue
+```
+
+et pousser le fichier `appareils.js` régénéré sur cette branche.
+
 ## Dépannage
 
 | Symptôme | Vérification ou action |
@@ -268,6 +281,11 @@ banc/
 tests/
   fixtures/               Pages témoins pour les contrôles
   *.test.js               Tests automatisés
+.github/
+  workflows/tests.yml     Flux GitHub Actions : ESLint puis tests
+  dependabot.yml          Mises à jour automatiques (actions GitHub, paquets npm)
+eslint.config.js          Configuration d’ESLint
+vercel.json               En-têtes de sécurité pour l’hébergement Vercel
 package.json              Scripts et dépendances
 package-lock.json         Versions verrouillées des dépendances
 ```
