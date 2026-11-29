@@ -18,7 +18,8 @@
     types: { gsm: true, tablette: true, pc: true },
     os: '',
     q: '',
-    volet: true
+    volet: true,
+    aide: true             // rappel « cadres vides » : préférence locale, jamais partagée
   };
 
   var adresseRejetee = '';
@@ -30,7 +31,7 @@
     try {
       var m = JSON.parse(localStorage.getItem(CLE) || 'null');
       if (m && typeof m === 'object') {
-        ['url', 'paysage', 'zoom', 'nav', 'volet'].forEach(function (k) { if (k in m) etat[k] = m[k]; });
+        ['url', 'paysage', 'zoom', 'nav', 'volet', 'aide'].forEach(function (k) { if (k in m) etat[k] = m[k]; });
         if (Array.isArray(m.sel)) etat.sel = m.sel;
         if (Array.isArray(m.libres)) etat.libres = m.libres;
       }
@@ -62,6 +63,7 @@
     etat.paysage = etat.paysage === true;
     etat.nav = etat.nav === true;
     etat.volet = etat.volet !== false;
+    etat.aide = etat.aide !== false;
     if ((typeof etat.zoom !== 'string' && typeof etat.zoom !== 'number') ||
         ['auto', '1', '0.75', '0.5', '0.33', '0.25'].indexOf(String(etat.zoom)) === -1) etat.zoom = 'auto';
     etat.zoom = String(etat.zoom);
@@ -76,7 +78,7 @@
 
   function memoriser() {
     try {
-      localStorage.setItem(CLE, JSON.stringify({ url: etat.url, sel: etat.sel, libres: etat.libres, paysage: etat.paysage, zoom: etat.zoom, nav: etat.nav, volet: etat.volet }));
+      localStorage.setItem(CLE, JSON.stringify({ url: etat.url, sel: etat.sel, libres: etat.libres, paysage: etat.paysage, zoom: etat.zoom, nav: etat.nav, volet: etat.volet, aide: etat.aide }));
     } catch (e) { /* idem */ }
     var p = new URLSearchParams();
     p.set('url', etat.url);
@@ -208,7 +210,7 @@
       if (!vus[id]) { cadres[id].fig.remove(); delete cadres[id]; }
     });
     $('vide').textContent = msg;
-    $('aide-cadre').hidden = Boolean(msg) || !montrer.length;
+    $('aide-cadre').hidden = Boolean(msg) || !montrer.length || !etat.aide;
     // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
     // (En file://, chaque document a une origine opaque : pas concerné.)
     $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
@@ -303,6 +305,7 @@
     $('zoom').addEventListener('change', function () { etat.zoom = $('zoom').value; appliquer(false); });
     $('nav').addEventListener('change', function () { etat.nav = $('nav').checked; appliquer(false); });
     $('b-volet').addEventListener('click', function () { etat.volet = !etat.volet; appliquer(false); });
+    $('b-masquer-aide').addEventListener('click', function () { etat.aide = false; appliquer(false); });
     $('b-recharger').addEventListener('click', function () {
       Object.keys(cadres).forEach(function (id) {
         // Réaffecter src à une adresse avec #fragment peut rester dans le même document :

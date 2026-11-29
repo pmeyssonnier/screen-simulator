@@ -119,6 +119,7 @@ Ouvrir ensuite `rapport/index.html` pour consulter les résultats et les capture
 - Déduire les barres du navigateur en portrait lorsque leur hauteur est connue dans le catalogue.
 - Ajouter une taille libre entre 200 et 5 000 pixels par dimension.
 - Utiliser **Recharger** pour recharger volontairement les pages affichées.
+- Masquer le rappel « Cadres vides ? » avec **Ne plus afficher** ; ce choix est mémorisé sur le poste, et l’explication reste disponible dans le volet, sous « Ce que ce simulateur ne montre pas ».
 
 Les changements de zoom, d’orientation et de sélection conservent les documents des cadres qui restent affichés, ainsi que leurs saisies et leur navigation. Retirer un cadre ou changer l’adresse charge un nouveau document.
 
