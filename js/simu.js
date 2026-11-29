@@ -15,6 +15,8 @@
     paysage: false,
     zoom: 'auto',
     nav: false,
+    relais: false,
+    relaisAdresse: 'http://localhost:8081',
     types: { gsm: true, tablette: true, pc: true },
     os: '',
     q: '',
@@ -30,13 +32,13 @@
     try {
       var m = JSON.parse(localStorage.getItem(CLE) || 'null');
       if (m && typeof m === 'object') {
-        ['url', 'paysage', 'zoom', 'nav', 'volet'].forEach(function (k) { if (k in m) etat[k] = m[k]; });
+        ['url', 'paysage', 'zoom', 'nav', 'volet', 'relais', 'relaisAdresse'].forEach(function (k) { if (k in m) etat[k] = m[k]; });
         if (Array.isArray(m.sel)) etat.sel = m.sel;
         if (Array.isArray(m.libres)) etat.libres = m.libres;
       }
     } catch (e) { /* stockage indisponible */ }
     var p = new URLSearchParams(location.hash.slice(1));
-    var partage = ['url', 'a', 'sens', 'zoom', 'nav', 'volet'].some(function (k) { return p.has(k); });
+    var partage = ['url', 'a', 'sens', 'zoom', 'nav', 'volet', 'relais', 'relaisAdresse'].some(function (k) { return p.has(k); });
     if (partage) {
       // Un lien constitue une configuration complète, indépendante du destinataire.
       // Les anciens liens sans réglage explicite retrouvent les valeurs par défaut.
@@ -47,6 +49,8 @@
       etat.zoom = p.get('zoom') || 'auto';
       etat.nav = p.get('nav') === '1';
       etat.volet = p.get('volet') !== '0';
+      etat.relais = p.get('relais') === '1';
+      etat.relaisAdresse = p.get('relaisAdresse') || 'http://localhost:8081';
       if (p.has('a')) {
         etat.sel = [];
         p.get('a').split(',').forEach(function (x) {
@@ -61,6 +65,8 @@
     }
     etat.paysage = etat.paysage === true;
     etat.nav = etat.nav === true;
+    etat.relais = etat.relais === true;
+    etat.relaisAdresse = normaliserRelais(etat.relaisAdresse) || 'http://localhost:8081';
     etat.volet = etat.volet !== false;
     if ((typeof etat.zoom !== 'string' && typeof etat.zoom !== 'number') ||
         ['auto', '1', '0.75', '0.5', '0.33', '0.25'].indexOf(String(etat.zoom)) === -1) etat.zoom = 'auto';
@@ -76,7 +82,7 @@
 
   function memoriser() {
     try {
-      localStorage.setItem(CLE, JSON.stringify({ url: etat.url, sel: etat.sel, libres: etat.libres, paysage: etat.paysage, zoom: etat.zoom, nav: etat.nav, volet: etat.volet }));
+      localStorage.setItem(CLE, JSON.stringify({ url: etat.url, sel: etat.sel, libres: etat.libres, paysage: etat.paysage, zoom: etat.zoom, nav: etat.nav, volet: etat.volet, relais: etat.relais, relaisAdresse: etat.relaisAdresse }));
     } catch (e) { /* idem */ }
     var p = new URLSearchParams();
     p.set('url', etat.url);
@@ -86,6 +92,8 @@
     p.set('zoom', etat.zoom);
     p.set('nav', etat.nav ? '1' : '0');
     p.set('volet', etat.volet ? '1' : '0');
+    p.set('relais', etat.relais ? '1' : '0');
+    p.set('relaisAdresse', etat.relaisAdresse);
     history.replaceState(null, '', '#' + p.toString());
   }
 
@@ -132,11 +140,47 @@
     return adresseValide(u) ? u : '';
   }
 
+  // Le relais fourni écoute en HTTP sur la boucle locale IPv4, à la racine.
+  function normaliserRelais(saisie) {
+    if (typeof saisie !== 'string') return '';
+    try {
+      var u = new URL(normaliser(saisie));
+      if (u.protocol !== 'http:' || ['localhost', '127.0.0.1'].indexOf(u.hostname) === -1 ||
+          u.username || u.password || u.pathname !== '/' || u.search || u.hash || u.port === '0') return '';
+      return u.origin;
+    } catch (e) { return ''; }
+  }
+
+  function urlApercu() {
+    if (!etat.relais || !etat.url) return etat.url;
+    var u = new URL(etat.url);
+    return etat.relaisAdresse + u.pathname + u.search + u.hash;
+  }
+
+  function rendreRelais() {
+    $('relais').checked = etat.relais;
+    $('relais-panneau').hidden = !etat.relais;
+    $('relais-adresse').value = etat.relaisAdresse;
+    var cible = etat.url && new URL(etat.url);
+    var disponible = cible && /^https?:$/.test(cible.protocol);
+    // Une chaîne entre apostrophes échappées reste littérale dans PowerShell,
+    // même si l'URL contient &, $, des accents graves ou des apostrophes.
+    var commande = disponible ? "node banc/servir.js '" + cible.href.replace(/'/g, "''") + "' " +
+      (new URL(etat.relaisAdresse).port || '80') : '';
+    $('relais-commande').value = commande;
+    $('relais-copier').disabled = !commande;
+    $('relais-message').textContent = disponible ?
+      'Dans PowerShell, depuis le dossier screen-simulator, lancez la commande ci-dessous puis cliquez sur Recharger. Si vous changez de site ou de port, arrêtez le précédent relais avec Ctrl+C et relancez la commande.' :
+      'Saisissez une adresse http:// ou https:// dans le champ du site, puis cliquez sur Afficher pour préparer le relais.';
+    $('relais-copie').textContent = '';
+  }
+
   function message() {
     if (adresseRejetee) return 'Adresse enregistrée ou partagée invalide. Saisissez une adresse http://, https:// ou file://, puis « Afficher ».';
     if (!choisis().length) return 'Cochez un ou plusieurs appareils dans le volet « Appareils ».';
     if (!etat.url) return 'Saisissez l\'adresse de la page à tester, puis « Afficher ».';
-    var u = new URL(etat.url);
+    if (etat.relais && !/^https?:$/.test(new URL(etat.url).protocol)) return 'Le relais accepte uniquement une adresse http:// ou https://. Désactivez « Relais local » pour ouvrir un fichier local.';
+    var u = new URL(urlApercu());
     if (u.protocol === 'file:' && location.protocol !== 'file:') {
       return 'Un fichier local ne peut s\'afficher que si le simulateur est lui-même ouvert en local (double-clic sur index.html).';
     }
@@ -196,7 +240,8 @@
       c.ecran.style.width = Math.round(t.w * z) + 'px';
       c.ecran.style.height = Math.round(t.h * z) + 'px';
       c.mesure.textContent = t.w + ' × ' + t.h + (a.dpr && !a.libre ? ' · @' + a.dpr : '') + ' · ' + Math.round(z * 100) + ' %';
-      if (c.src !== etat.url) { c.src = etat.url; c.iframe.src = etat.url; }
+      var source = urlApercu();
+      if (c.src !== source || c.cible !== etat.url) { c.src = source; c.cible = etat.url; c.iframe.src = source; }
       // Déplacer une iframe attachée recharge son document : insérer seulement les nouveaux cadres.
       if (c.fig.parentNode !== scene) {
         var suivant = montrer.slice(index + 1).map(function (b) { return cadres[b.id]; })
@@ -208,11 +253,12 @@
       if (!vus[id]) { cadres[id].fig.remove(); delete cadres[id]; }
     });
     $('vide').textContent = msg;
-    $('aide-cadre').hidden = Boolean(msg) || !montrer.length;
+    $('aide-cadre').hidden = Boolean(msg) || !montrer.length || etat.relais;
     // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
     // (En file://, chaque document a une origine opaque : pas concerné.)
+    // On compare l'adresse réellement chargée dans les cadres (celle du relais s'il est actif).
     $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
-      new URL(etat.url).origin !== location.origin;
+      new URL(urlApercu()).origin !== location.origin;
     $('compte').textContent = liste.length + (liste.length > 1 ? ' appareils' : ' appareil');
   }
 
@@ -278,6 +324,7 @@
     $('nav').checked = etat.nav;
     $('volet').hidden = !etat.volet;
     $('b-volet').setAttribute('aria-expanded', String(etat.volet));
+    rendreRelais();
   }
 
   function appliquer(avecListe) {
@@ -298,13 +345,46 @@
       appliquer(false);
     });
     $('url').addEventListener('input', function () { $('url').setCustomValidity(''); });
+    $('relais').addEventListener('change', function () { etat.relais = $('relais').checked; appliquer(false); });
+    $('b-activer-relais').addEventListener('click', function () {
+      etat.relais = true; appliquer(false); $('relais-adresse').focus();
+    });
+    $('form-relais').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var adresse = normaliserRelais($('relais-adresse').value);
+      if (!adresse) {
+        $('relais-adresse').setCustomValidity('Utilisez http://localhost:PORT ou http://127.0.0.1:PORT, sans chemin ni identifiants.');
+        $('relais-adresse').reportValidity(); return;
+      }
+      etat.relaisAdresse = adresse;
+      appliquer(false);
+    });
+    $('relais-adresse').addEventListener('input', function () { $('relais-adresse').setCustomValidity(''); });
+    $('relais-copier').addEventListener('click', function () {
+      var champ = $('relais-commande');
+      function selectionner() {
+        champ.focus(); champ.select();
+        $('relais-copie').textContent = 'Commande sélectionnée : copiez-la avec Ctrl+C.';
+      }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { selectionner(); return; }
+      navigator.clipboard.writeText(champ.value).then(function () {
+        $('relais-copie').textContent = 'Commande copiée.';
+      }, selectionner);
+    });
     $('b-portrait').addEventListener('click', function () { etat.paysage = false; appliquer(false); });
     $('b-paysage').addEventListener('click', function () { etat.paysage = true; appliquer(false); });
     $('zoom').addEventListener('change', function () { etat.zoom = $('zoom').value; appliquer(false); });
     $('nav').addEventListener('change', function () { etat.nav = $('nav').checked; appliquer(false); });
     $('b-volet').addEventListener('click', function () { etat.volet = !etat.volet; appliquer(false); });
     $('b-recharger').addEventListener('click', function () {
-      Object.keys(cadres).forEach(function (id) { cadres[id].iframe.src = etat.url; });
+      Object.keys(cadres).forEach(function (id) {
+        // Une affectation de src avec #fragment peut rester dans le même document.
+        // Le bouton explicite recrée le cadre pour garantir un vrai rechargement.
+        var c = cadres[id], iframe = c.iframe.cloneNode(false);
+        iframe.src = urlApercu();
+        c.iframe.replaceWith(iframe);
+        c.iframe = iframe;
+      });
     });
     $('q').addEventListener('input', function () { etat.q = $('q').value; rendreListe(); });
     $('os').addEventListener('change', function () { etat.os = $('os').value; rendreListe(); });
