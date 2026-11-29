@@ -149,7 +149,7 @@ code { font: 12px ui-monospace, Consolas, monospace; }
   border-color: transparent; background: transparent; color: var(--doux);
 }
 .appareil .fermer:hover { color: var(--texte); border-color: var(--trait); }
-.chassis { background: var(--chassis); padding: 10px; border-radius: 22px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
+.chassis { width: fit-content; background: var(--chassis); padding: 10px; border-radius: 22px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
 .appareil[data-type=tablette] .chassis { border-radius: 18px; }
 .appareil[data-type=pc] .chassis { border-radius: 8px; padding: 6px; }
 .ecran { position: relative; overflow: hidden; background: #fff; border-radius: 12px; }
