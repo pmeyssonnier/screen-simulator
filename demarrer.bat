@@ -46,8 +46,6 @@ echo  ------------------------------------------------------------
 echo  Adresse a saisir dans le simulateur, telle quelle, sans rien ajouter :
 echo.
 echo      http://localhost:%PORT%/
-echo.
-echo  Laissez la case "Relais local" decochee : le relais tourne deja ici.
 goto :lancer
 
 :dossier

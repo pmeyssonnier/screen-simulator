@@ -265,3 +265,26 @@ test('le châssis épouse l\'écran, même quand la légende est plus large que 
   assert.ok(cadres[0].legende > cadres[0].attendu, 'cas visé : légende plus large que le châssis');
   for (const c of cadres) assert.ok(Math.abs(c.chassis - c.attendu) < 1, 'pas de bande grise : ' + JSON.stringify(c));
 });
+
+test('« Recharger » recharge vraiment le document, même avec un #fragment dans l\'adresse', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible + '#section') + '&a=iphone-15');
+  await page.frameLocator('iframe').locator('input').fill('Saisie à effacer');
+  await page.click('#b-recharger');
+  await page.frameLocator('iframe').getByRole('heading', { name: 'Page propre', exact: true }).waitFor();
+  assert.equal(await page.frameLocator('iframe').locator('input').inputValue(), '');
+  assert.equal(await page.locator('.appareil iframe').count(), 1);
+});
+
+test('un ancien réglage « relais » mémorisé ou partagé est ignoré', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html');
+  await page.evaluate(u => localStorage.setItem('simulateur-ecrans', JSON.stringify({ url: u, sel: ['iphone-15'], relais: true, relaisAdresse: 'http://localhost:8081' })), cible);
+  await page.goto(base + '/index.html');
+  await page.reload();
+  assert.equal(await page.locator('.appareil iframe').getAttribute('src'), cible, 'le cadre charge l\'adresse saisie, pas celle d\'un relais');
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-15&relais=1&relaisAdresse=' + encodeURIComponent('http://localhost:8081'));
+  await page.reload();
+  assert.equal(await page.locator('.appareil iframe').getAttribute('src'), cible);
+  assert.equal(await page.locator('#relais').count(), 0);
+});
