@@ -36,30 +36,13 @@
     </select>
   </label>
   <label class="coche"><input type="checkbox" id="nav"> Barres du navigateur déduites</label>
-  <label class="coche"><input type="checkbox" id="relais" aria-controls="relais-panneau"> Relais local</label>
   <button type="button" id="b-recharger">Recharger</button>
   <span id="compte" class="compte" aria-live="polite"></span>
 </div>
 
-<section id="relais-panneau" class="relais-panneau" aria-label="Relais local" hidden>
-  <form id="form-relais" class="relais-reglages">
-    <label for="relais-adresse">Adresse du relais</label>
-    <input id="relais-adresse" type="text" inputmode="url" spellcheck="false" required value="http://localhost:8081" aria-describedby="relais-aide">
-    <button type="submit">Appliquer</button>
-  </form>
-  <p id="relais-message"></p>
-  <div class="relais-copie">
-    <label class="invisible" for="relais-commande">Commande PowerShell du relais</label>
-    <textarea id="relais-commande" rows="2" readonly spellcheck="false"></textarea>
-    <button type="button" id="relais-copier">Copier la commande</button>
-  </div>
-  <p id="relais-aide">Le site reste saisi dans la barre d’adresse ci-dessus ; seuls les aperçus passent par le relais. Celui-ci doit tourner sur ce PC. Si le navigateur bloque l’accès à localhost, ouvrez également le simulateur en local.</p>
-  <p id="relais-copie" role="status" aria-live="polite"></p>
-</section>
-
 <p id="aide-cadre" class="aide-cadre" hidden>
-  <strong>Cadres vides ou « connexion refusée » ?</strong> Vérifiez l’adresse. Si le site interdit les aperçus intégrés, utilisez le relais local ou le banc.
-  <button type="button" id="b-activer-relais">Configurer le relais</button>
+  <strong>Cadres vides ou « connexion refusée » ?</strong> Le site interdit son affichage dans une autre page (en-tête <code>X-Frame-Options</code>). Lancez le relais
+  <code>node banc/servir.js https://adresse-du-site 8080</code> (sous Windows : <code>demarrer.bat</code>) puis affichez <code>localhost:8080</code> — ou utilisez le banc.
 </p>
 
 <p id="alerte-origine" class="aide-cadre alerte" role="status" hidden>
@@ -103,7 +86,7 @@
     <details class="limites">
       <summary>Ce que ce simulateur ne montre pas</summary>
       <p>Il reproduit la <strong>taille</strong> de l'écran, pas l'appareil : ni tactile, ni clavier virtuel, ni encoche, ni vrai Safari iOS. Pour une émulation plus complète et des contrôles automatiques, utilisez le banc (<code>node banc/simu.js</code>).</p>
-      <p>Un cadre vide peut signaler une adresse inaccessible ou un refus d’affichage intégré (<code>X-Frame-Options</code> ou <code>frame-ancestors</code>). Activez <strong>Relais local</strong> pour préparer la commande adaptée au site, ou utilisez le banc.</p>
+      <p>Un cadre qui reste vide signifie que le site <strong>interdit l'affichage dans une autre page</strong> (en-tête <code>X-Frame-Options</code> ou <code>frame-ancestors</code>). Passez alors par le relais local (<code>node banc/servir.js https://adresse-du-site 8080</code> ou <code>demarrer.bat</code> sous Windows, puis <code>localhost:8080</code>) ou par le banc.</p>
     </details>
   </aside>
 
