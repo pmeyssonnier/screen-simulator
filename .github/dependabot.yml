@@ -8,3 +8,17 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+  # Paquets npm (tous des outils de développement : Playwright, ESLint).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      # ESLint et ses compagnons évoluent ensemble : une seule pull request.
+      eslint:
+        patterns:
+          - eslint
+          - "@eslint/*"
+          - globals
