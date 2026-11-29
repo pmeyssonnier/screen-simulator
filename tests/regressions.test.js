@@ -248,3 +248,20 @@ test('le relais borne la taille et la durée des réponses', async t => {
   assert.match(lent[1], /pas de réponse complète/);
   assert.deepEqual(await voir('/'), [200, 'petit'], 'le relais répond toujours');
 });
+
+test('le châssis épouse l\'écran, même quand la légende est plus large que lui', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-17-pro-max,pc-1366x768&zoom=0.25');
+  await page.locator('.appareil iframe').first().waitFor();
+  const cadres = await page.evaluate(() => [...document.querySelectorAll('.appareil')].map(f => {
+    const style = getComputedStyle(f.querySelector('.chassis'));
+    return {
+      legende: f.querySelector('figcaption').getBoundingClientRect().width,
+      chassis: f.querySelector('.chassis').getBoundingClientRect().width,
+      attendu: f.querySelector('.ecran').getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+    };
+  }));
+  assert.equal(cadres.length, 2);
+  assert.ok(cadres[0].legende > cadres[0].attendu, 'cas visé : légende plus large que le châssis');
+  for (const c of cadres) assert.ok(Math.abs(c.chassis - c.attendu) < 1, 'pas de bande grise : ' + JSON.stringify(c));
+});
