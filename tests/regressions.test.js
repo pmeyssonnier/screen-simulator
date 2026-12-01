@@ -305,3 +305,15 @@ test('le rappel « cadres vides » peut être masqué définitivement', async t 
   // … et n'est pas inscrit dans le lien.
   assert.ok(!(await page.evaluate(() => location.hash)).includes('aide'));
 });
+
+test('le zoom ajusté tient compte des bandeaux affichés au-dessus de la scène', async t => {
+  const { page, base, cible } = await simulateur(t);
+  await page.goto(base + '/index.html#url=' + encodeURIComponent(cible) + '&a=iphone-15');
+  await page.locator('.appareil iframe').waitFor();
+  assert.equal(await page.locator('#aide-cadre').isVisible(), true);
+  const bas = await page.evaluate(() => ({
+    chassis: document.querySelector('.chassis').getBoundingClientRect().bottom,
+    scene: document.getElementById('scene').getBoundingClientRect().bottom
+  }));
+  assert.ok(bas.chassis <= bas.scene, 'l\'appareil déborde de la scène : ' + bas.chassis + ' > ' + bas.scene);
+});
