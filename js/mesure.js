@@ -22,7 +22,7 @@
       var div = document.createElement('div');
       var dt = document.createElement('dt'); dt.textContent = x[0];
       var dd = document.createElement('dd'); dd.textContent = x[1];
-      if (x[0] === 'User-agent') dd.className = 'ua';
+      if (x[0] === 'User-agent') { dd.className = 'ua'; div.className = 'bloc'; }
       div.append(dt, dd); dl.append(div);
     });
     var hNav = window.innerHeight < portrait.h && window.innerWidth === portrait.w ? ', hNav: ' + window.innerHeight : '';

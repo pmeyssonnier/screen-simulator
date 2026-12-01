@@ -187,6 +187,13 @@
     var liste = choisis();
     var msg = message();
     var montrer = msg ? [] : liste;
+    // Les bandeaux d'abord : ils réduisent la hauteur de la scène, dont dépend le zoom ajusté.
+    $('vide').textContent = msg;
+    $('aide-cadre').hidden = Boolean(msg) || !montrer.length || !etat.aide;
+    // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
+    // (En file://, chaque document a une origine opaque : pas concerné.)
+    $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
+      new URL(etat.url).origin !== location.origin;
     var vus = {};
     montrer.forEach(function (a, index) {
       vus[a.id] = true;
@@ -209,12 +216,6 @@
     Object.keys(cadres).forEach(function (id) {
       if (!vus[id]) { cadres[id].fig.remove(); delete cadres[id]; }
     });
-    $('vide').textContent = msg;
-    $('aide-cadre').hidden = Boolean(msg) || !montrer.length || !etat.aide;
-    // Même origine : « allow-same-origin » + « allow-scripts » ne protègent plus le simulateur.
-    // (En file://, chaque document a une origine opaque : pas concerné.)
-    $('alerte-origine').hidden = Boolean(msg) || !montrer.length || location.protocol === 'file:' ||
-      new URL(etat.url).origin !== location.origin;
     $('compte').textContent = liste.length + (liste.length > 1 ? ' appareils' : ' appareil');
   }
 
